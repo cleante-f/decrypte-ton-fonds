@@ -210,7 +210,7 @@ async function monCompte({ suivis = ["FR0011871128"], preferences, entrees = {},
   const el = id => (els[id] ||= element(id));
   const Compte = {
     session: () => ({ user: { id: "u1" } }), droits: async () => ({ offertes_restantes: 3 }), simulations: async () => [],
-    utilisateur: async () => ({ email: "a@exemple.fr" }), fondsSuivis: async () => suivis,
+    nettoyerRetourEmail: () => "", utilisateur: async () => ({ email: "a@exemple.fr" }), fondsSuivis: async () => suivis,
     preferencesAlertes: async () => preferences || { actives: true, nouveau_dic: true, frais: true, risque: true, seuil_baisse: null, reglages_fiche: {} },
     nePlusSuivre: async cle => { appels.push(["nePlusSuivre", cle]); suivis = suivis.filter(c => c !== cle); },
     enregistrerPreferences: async p => appels.push(["enregistrerPreferences", p])

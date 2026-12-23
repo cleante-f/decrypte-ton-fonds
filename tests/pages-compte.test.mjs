@@ -21,7 +21,7 @@ function chargerEspaceCompte() {
   const ctx = {
     document: { getElementById: element, querySelector: element, addEventListener: (type, fn) => { ecouteurs[type] = fn; } },
     location: { hostname: "localhost", search: "", replace() {}, href: "" }, modeSite,
-    Compte: { session: () => ({}), droits: async () => ({ offertes_restantes: 3 }), simulations: async () => [], utilisateur: async () => ({ email: "a@exemple.fr" }) },
+    Compte: { session: () => ({}), nettoyerRetourEmail: () => "", droits: async () => ({ offertes_restantes: 3 }), simulations: async () => [], utilisateur: async () => ({ email: "a@exemple.fr" }) },
     CONFIG_COMPTE: { simulationsOffertes: 3 }, esc: s => s, URLSearchParams
   };
   vm.createContext(ctx);
@@ -132,7 +132,7 @@ test("connexion : retour vers une page du site seulement (adresse propre de Clou
 async function connexionAvecSession(search, jetonNeuf) {
   const appels = [], renvois = [];
   const Compte = { session: () => ({ access_token: "ancien" }), lireRetourEmail: async () => null,
-    jetonValide: async forcer => { appels.push(["jetonValide", forcer === true]); return forcer === true ? jetonNeuf : "ancien"; },
+    jetonValide: async forcer => { appels.push(["jetonValide", forcer === true]); if (jetonNeuf === "panne") throw new Error("panne"); return forcer === true ? jetonNeuf : "ancien"; },
     deconnecter: async () => { appels.push(["deconnecter"]); } };
   const element = () => ({ addEventListener() {}, querySelector: element, querySelectorAll: () => [], hidden: false, textContent: "", dataset: {} });
   const location = { hostname: "decrypte-ton-fonds.fr", pathname: "/connexion.html", search, hash: "", replace: u => renvois.push(u) };
@@ -154,6 +154,11 @@ test("connexion : arrivée avec vue=connexion et un retour (jeton refusé par le
 test("connexion : renouvellement refusé → session effacée et formulaire de connexion, sans renvoi (pas de boucle)", async () => {
   const r = await connexionAvecSession("?vue=connexion&retour=%2Fsimulateur%3Fsim%3Dabc", null);
   assert.deepEqual(r, { appels: [["jetonValide", true], ["deconnecter"]], renvois: [] });
+});
+
+test("connexion : panne pendant le renouvellement → session gardée, ni déconnexion ni renvoi (pas de boucle)", async () => {
+  const r = await connexionAvecSession("?vue=connexion&retour=%2Fsimulateur%3Fsim%3Dabc", "panne");
+  assert.deepEqual(r, { appels: [["jetonValide", true]], renvois: [] });
 });
 
 test("connexion : déjà connecté sans retour demandé par le serveur → jeton habituel, pas de renouvellement forcé", async () => {

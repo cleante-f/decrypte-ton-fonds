@@ -105,14 +105,17 @@ if (modeSite(location.hostname) === "comptes") {
     const r = await Compte.lireRetourEmail();
     if (r && r.erreur) { afficher(r.erreur, "erreur"); vue("connexion"); return; }
     if (r && r.type === "recovery") { vue("nouveau-mdp"); return; }
-    if (r && r.type === "signup") { location.href = "compte.html?bienvenue=1"; return; }
+    if (r && r.type === "signup") { location.href = r.autreCompte ? "compte.html" : "compte.html?bienvenue=1"; return; }
     const p = new URLSearchParams(location.search);
     if (Compte.session()) {   // déjà connecté (ou session rafraîchissable) : retour direct
       // Arrivée avec vue=connexion et un retour : le serveur (functions/_middleware.js) a refusé le jeton que le navigateur croit
       // valable (session révoquée…). Sans jeton neuf, on repartirait vers le simulateur, refusé de nouveau : boucle sans fin.
       // Le jeton est donc renouvelé de force ; si c'est impossible, la session est effacée et le formulaire de connexion affiché.
       const refuseParServeur = p.get("vue") === "connexion" && p.has("retour");
-      if (await Compte.jetonValide(refuseParServeur)) { location.replace(retour); return; }
+      let jeton = null;
+      // Panne passagère : la session est gardée, on le dit et on laisse le formulaire
+      try { jeton = await Compte.jetonValide(refuseParServeur); } catch (e) { afficher(e.message, "erreur"); vue("connexion"); return; }
+      if (jeton) { location.replace(retour); return; }
       if (refuseParServeur) await Compte.deconnecter();
     }
     vue(p.get("vue") === "inscription" ? "inscription" : "connexion");

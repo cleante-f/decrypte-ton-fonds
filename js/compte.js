@@ -56,11 +56,16 @@ const Compte = (() => {
       expires_at: r.expires_at || secondes() + Number(r.expires_in || 3600), user: { id: user.id, email: user.email } };
   }
 
+  // Réseau coupé : le message du navigateur est en anglais (« Failed to fetch ») ; on dit la panne en français
+  async function appeler(url, options) {
+    try { return await fetch(url, options); } catch (e) { throw new ErreurCompte("reseau", PANNE, 0); }
+  }
+
   async function requete(chemin, { methode = "GET", corps, jeton, entetes = {} } = {}) {
     const h = { apikey: CONFIG_COMPTE.supabaseCle, ...entetes };
     if (corps !== undefined) h["Content-Type"] = "application/json";
     if (jeton) h.Authorization = `Bearer ${jeton}`;
-    const r = await fetch(base() + chemin, { method: methode, headers: h, body: corps === undefined ? undefined : JSON.stringify(corps) });
+    const r = await appeler(base() + chemin, { method: methode, headers: h, body: corps === undefined ? undefined : JSON.stringify(corps) });
     const texte = await r.text();
     let json = null;
     try { json = texte ? JSON.parse(texte) : null; } catch (e) { /* réponse non JSON */ }
@@ -73,14 +78,21 @@ const Compte = (() => {
     return json;
   }
 
-  async function rafraichir(s) {
+  // Un seul renouvellement à la fois : une page fait plusieurs appels en même temps, et chaque jeton de renouvellement ne sert qu'une fois
+  let renouvellement = null;
+  function rafraichir(s) {
+    if (!renouvellement) renouvellement = renouveler(s).finally(() => { renouvellement = null; });
+    return renouvellement;
+  }
+  async function renouveler(s) {
     try {
       const r = await requete("/auth/v1/token?grant_type=refresh_token", { methode: "POST", corps: { refresh_token: s.refresh_token } });
       const nouvelle = depuisJeton(r, s);
       ecrireSession(nouvelle);
       return nouvelle.access_token;
     } catch (e) {
-      if (e.statut >= 400 && e.statut < 500) ecrireSession(null);   // jeton de rafraîchissement refusé : il faut se reconnecter
+      if (![400, 401, 403].includes(e.statut)) throw new ErreurCompte("panne", PANNE, e.statut || 0);   // panne passagère : session gardée
+      ecrireSession(null);   // jeton de renouvellement refusé : il faut se reconnecter
       return null;
     }
   }
@@ -135,7 +147,9 @@ const Compte = (() => {
     { methode: "PUT", corps: { email: nettoyer(email) }, jeton: j }));
   const utilisateur = () => avecJeton(j => requete("/auth/v1/user", { jeton: j }));
 
-  // Après un clic dans un e-mail (confirmation, mot de passe oublié, changement d'e-mail) : jetons ou erreur dans l'adresse (#…)
+  // Après un clic dans un e-mail (confirmation d'inscription, mot de passe oublié) : jetons ou erreur dans l'adresse (#…).
+  // N'importe qui peut fabriquer un tel lien avec les jetons de SON compte, pour que la victime s'en serve sans le savoir : seuls les
+  // deux types d'e-mails qui mènent à connexion.html sont acceptés, et une confirmation ne remplace jamais un autre compte déjà connecté.
   async function lireRetourEmail() {
     const p = new URLSearchParams((location.hash || "").replace(/^#/, ""));
     const nettoyerAdresse = () => history.replaceState(null, "", location.pathname + location.search);
@@ -145,12 +159,28 @@ const Compte = (() => {
         : `Lien refusé : ${p.get("error_description") || p.get("error")}.` };
     }
     if (!p.get("access_token")) return null;
-    const s = depuisJeton({ access_token: p.get("access_token"), refresh_token: p.get("refresh_token"), expires_in: p.get("expires_in"), expires_at: Number(p.get("expires_at")) || undefined });
-    ecrireSession(s);
     nettoyerAdresse();
-    try { const u = await requete("/auth/v1/user", { jeton: s.access_token }); ecrireSession({ ...s, user: { id: u.id, email: u.email } }); } catch (e) { /* e-mail lu plus tard */ }
+    const type = p.get("type") || "";
+    if (type !== "signup" && type !== "recovery") return null;
+    const s = depuisJeton({ access_token: p.get("access_token"), refresh_token: p.get("refresh_token"), expires_in: p.get("expires_in"), expires_at: Number(p.get("expires_at")) || undefined });
+    let u = null;
+    try { u = await requete("/auth/v1/user", { jeton: s.access_token }); } catch (e) { /* e-mail lu plus tard */ }
+    const avant = session();
+    if (type === "signup" && avant && avant.user && avant.user.id && (!u || u.id !== avant.user.id)) return { type, autreCompte: true };
+    ecrireSession(u ? { ...s, user: { id: u.id, email: u.email } } : s);
     majNavigation();
-    return { type: p.get("type") || "" };
+    return { type };
+  }
+
+  // compte.html, au retour du changement d'e-mail : la session en place reste la bonne (l'e-mail est relu sur le serveur). Les jetons
+  // sont seulement effacés de l'adresse, pour ne pas rester dans l'historique du navigateur. Renvoie le message d'erreur éventuel.
+  function nettoyerRetourEmail() {
+    const p = new URLSearchParams((location.hash || "").replace(/^#/, ""));
+    const erreur = p.get("error_code") || p.get("error");
+    if (!erreur && !p.get("access_token")) return "";
+    history.replaceState(null, "", location.pathname + location.search);
+    return !erreur ? "" : p.get("error_code") === "otp_expired" ? "Ce lien a expiré ou a déjà servi. Demande un nouvel e-mail."
+      : `Lien refusé : ${p.get("error_description") || p.get("error")}.`;
   }
 
   const droits = () => rpc("droit_acces");
@@ -206,7 +236,7 @@ const Compte = (() => {
   }
 
   return { ErreurCompte, session, jetonValide, inscrire, connecter, deconnecter, motDePasseOublie, changerMotDePasse, changerEmail,
-    lireRetourEmail, utilisateur, droits, demarrerSimulation, demanderExecutionImmediate, simulations, simulation, enregistrerSimulation,
+    lireRetourEmail, nettoyerRetourEmail, utilisateur, droits, demarrerSimulation, demanderExecutionImmediate, simulations, simulation, enregistrerSimulation,
     renommerSimulation, supprimerSimulation, profil, exporterDonnees, fonction, majNavigation,
     fondsSuivis, suivreFonds, nePlusSuivre, preferencesAlertes, enregistrerPreferences, enregistrerReglagesFiche };
 })();
