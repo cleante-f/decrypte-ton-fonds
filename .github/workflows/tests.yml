@@ -32,3 +32,5 @@ jobs:
         run: node --test "tests/*.test.mjs"
       - name: Scripts de données (Python)
         run: python3 -m unittest tests/test_etats_unis.py tests/test_registres_ue.py tests/test_sources_officielles.py
+      - name: Liste des fonds (Python)
+        run: python3 scripts/tests_annuaire.py

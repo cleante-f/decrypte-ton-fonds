@@ -1,0 +1,63 @@
+# Liste de tous les fonds (scripts/construire_annuaire.py → data/annuaire.js, firds.js, resume.js), puis tout ce qui en dépend.
+# Environ 1 h 15. PAS ENCORE AUTOMATIQUE : premier passage à la main (Actions → Liste des fonds → Run workflow) avec « publier » décoché,
+# lire le rapport de l'étape « Comparer », puis relancer avec « publier » coché. Ensuite seulement, retirer les # devant « schedule ».
+# Garde-fou : une liste nettement plus courte, ou trop d'adresses de pages perdues, arrête la tâche (scripts/comparer_annuaire.mjs).
+name: Liste des fonds
+
+on:
+  workflow_dispatch:
+    inputs:
+      publier:
+        description: "Publier la nouvelle liste (décoché : rapport seulement)"
+        type: boolean
+        default: false
+#  schedule:
+#    - cron: "7 1 2 * *"   # le 2 de chaque mois, vers 3 h, heure de Paris
+
+permissions:
+  contents: write
+
+concurrency:
+  group: donnees-simulateur
+  cancel-in-progress: false
+
+jobs:
+  annuaire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020   # v4.4.0
+        with:
+          node-version: "24"
+      - name: Construire la liste (AMF, ESMA, Deutsche Börse, OpenFIGI, GLEIF)
+        run: |
+          cp data/annuaire.js "$RUNNER_TEMP/ancien.js"
+          python3 scripts/construire_annuaire.py
+      - name: Comparer avec la liste en ligne
+        run: node scripts/comparer_annuaire.mjs "$RUNNER_TEMP/ancien.js" data/annuaire.js
+      - name: Refaire l'identité, les fichiers légers et les pages
+        if: github.event_name == 'schedule' || inputs.publier
+        run: |
+          python3 scripts/construire_identite.py
+          node scripts/construire_fichiers_legers.mjs
+          node scripts/construire_pages.mjs
+      - name: Tests hors ligne
+        if: github.event_name == 'schedule' || inputs.publier
+        run: node --test "tests/*.test.mjs"
+      - name: Enregistrer
+        if: github.event_name == 'schedule' || inputs.publier
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data fonds classements sitemap*.xml robots.txt
+          if git diff --cached --quiet; then
+            echo "Rien de nouveau."
+          else
+            git commit -m "Liste des fonds du $(date -u +%Y-%m-%d)"
+            git pull --rebase origin main
+            git push
+          fi
