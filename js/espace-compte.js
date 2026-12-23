@@ -160,6 +160,8 @@ document.getElementById("supprimer").addEventListener("click", action(async () =
 // sans session, renvoi vers la connexion ; puis lecture de l'accès, des simulations et de l'adresse e-mail.
 if (modeSite(location.hostname) === "comptes") {
   if (!Compte.session()) location.replace("connexion.html?vue=connexion&retour=compte.html");
+  const lienRefuse = Compte.nettoyerRetourEmail();
+  if (lienRefuse) annoncer(lienRefuse, true);
   if (new URLSearchParams(location.search).get("bienvenue")) annoncer(PAIEMENT_SITE ? "Bienvenue ! Ton compte est activé : tes 3 simulations offertes t'attendent."
     : "Bienvenue ! Ton compte est activé : le simulateur t'attend.");
   rafraichirEspace().catch(err => { if (err.code === "non_connecte") location.replace("connexion.html?vue=connexion&retour=compte.html"); else annoncer(err.message, true); });

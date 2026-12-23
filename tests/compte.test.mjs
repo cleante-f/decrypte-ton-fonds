@@ -114,3 +114,90 @@ test("panne côté serveur (500) : message français, pas le texte technique ang
   await assert.rejects(n.Compte.inscrire("a@b.fr", "motdepasse123", "c"),
     e => e.code === "unexpected_failure" && /ne répond pas correctement/.test(e.message) && !/Error sending/.test(e.message));
 });
+
+// ---- Panne passagère, réseau coupé : la session est gardée ----
+const REFUS = { statut: 400, corps: { error_code: "refresh_token_not_found", msg: "Invalid Refresh Token" } };
+
+test("renouvellement impossible pour cause de panne : session et cookie gardés, message en français", async () => {
+  for (const panne of [{ statut: 503 }, { statut: 429, corps: { error_code: "over_request_rate_limit" } }, null]) {   // null : réseau coupé
+    const n = navigateur([jetonRep(30)]);
+    await n.Compte.connecter("a@b.fr", "x", "c");
+    const cookies = n.cookies.length;
+    if (panne) n.ctx.fetch = async () => ({ ok: false, status: panne.statut, text: async () => JSON.stringify(panne.corps || {}) });
+    else n.ctx.fetch = async () => { throw new TypeError("Failed to fetch"); };
+    await assert.rejects(n.Compte.droits(), e => e.code !== "non_connecte" && /ne répond pas correctement/.test(e.message));
+    assert.equal(n.Compte.session().access_token, "jeton-1");
+    assert.equal(n.cookies.length, cookies);
+  }
+});
+
+test("renouvellement vraiment refusé : session effacée, il faut se reconnecter", async () => {
+  const n = navigateur([jetonRep(30), REFUS]);
+  await n.Compte.connecter("a@b.fr", "x", "c");
+  await assert.rejects(n.Compte.droits(), e => e.code === "non_connecte");
+  assert.equal(n.Compte.session(), null);
+});
+
+test("plusieurs appels en même temps : un seul renouvellement, puis un nouveau est possible", async () => {
+  const neuf = { statut: 200, corps: { access_token: "jeton-2", refresh_token: "r2", expires_in: 30, user: { id: "u1", email: "a@b.fr" } } };
+  const n = navigateur([jetonRep(30), neuf, { statut: 200, corps: {} }, { statut: 200, corps: [] }, { statut: 200, corps: [] }]);
+  await n.Compte.connecter("a@b.fr", "x", "c");
+  await Promise.all([n.Compte.droits(), n.Compte.simulations(), n.Compte.fondsSuivis()]);
+  assert.equal(n.appels.filter(a => /refresh_token$/.test(a.url)).length, 1);
+  n.ctx.fetch = async url => { n.appels.push({ url }); return { ok: false, status: 503, text: async () => "" }; };
+  await assert.rejects(n.Compte.droits());
+  assert.equal(n.appels.filter(a => /refresh_token$/.test(a.url)).length, 2);
+});
+
+// ---- Liens fabriqués : #access_token=… d'un autre compte ----
+test("lien d'un type inattendu : jetons ignorés, adresse nettoyée, session en place gardée", async () => {
+  for (const type of ["", "&type=magiclink", "&type=email_change"]) {
+    const n = navigateur([jetonRep()]);
+    await n.Compte.connecter("a@b.fr", "x", "c");
+    let adresse = null;
+    n.ctx.history.replaceState = (a, b, u) => { adresse = u; };
+    n.ctx.location.hash = `#access_token=piege&refresh_token=r&expires_in=3600${type}`;
+    assert.equal(await n.Compte.lireRetourEmail(), null);
+    assert.equal(n.Compte.session().access_token, "jeton-1");
+    assert.equal(adresse, "/connexion.html");
+  }
+});
+
+test("confirmation d'un autre compte : ne remplace pas le compte déjà connecté ; celle du même compte, si", async () => {
+  for (const [id, attendu] of [["autre", "jeton-1"], ["u1", "jeton-mail"]]) {
+    const n = navigateur([jetonRep(), { statut: 200, corps: { id, email: "x@y.fr" } }]);
+    await n.Compte.connecter("a@b.fr", "x", "c");
+    n.ctx.location.hash = "#access_token=jeton-mail&refresh_token=r&expires_in=3600&type=signup";
+    const r = await n.Compte.lireRetourEmail();
+    assert.equal(!!r.autreCompte, id === "autre");
+    assert.equal(n.Compte.session().access_token, attendu);
+  }
+});
+
+test("retour du changement d'e-mail sur compte.html : adresse nettoyée, session gardée, lien expiré signalé", async () => {
+  const n = navigateur([jetonRep()]);
+  await n.Compte.connecter("a@b.fr", "x", "c");
+  let adresse = null;
+  n.ctx.history.replaceState = (a, b, u) => { adresse = u; };
+  assert.equal(n.Compte.nettoyerRetourEmail(), ""); assert.equal(adresse, null);   // adresse ordinaire (#simulations) : rien
+  n.ctx.location.hash = "#access_token=neuf&refresh_token=r&type=email_change";
+  assert.equal(n.Compte.nettoyerRetourEmail(), ""); assert.equal(adresse, "/connexion.html");
+  assert.equal(n.Compte.session().access_token, "jeton-1");
+  n.ctx.location.hash = "#error=access_denied&error_code=otp_expired";
+  assert.match(n.Compte.nettoyerRetourEmail(), /expiré/);
+});
+
+test("lien « mot de passe oublié » d'un autre compte : refusé si quelqu'un est connecté ; accepté sinon, ou pour le même compte", async () => {
+  const lien = "#access_token=jeton-mail&refresh_token=r&expires_in=3600&type=recovery";
+  for (const [id, attendu] of [["autre", "jeton-1"], ["u1", "jeton-mail"]]) {
+    const n = navigateur([jetonRep(), { statut: 200, corps: { id, email: "x@y.fr" } }]);
+    await n.Compte.connecter("a@b.fr", "x", "c");
+    n.ctx.location.hash = lien;
+    assert.equal(!!(await n.Compte.lireRetourEmail()).autreCompte, id === "autre");
+    assert.equal(n.Compte.session().access_token, attendu);
+  }
+  const libre = navigateur([{ statut: 200, corps: { id: "autre", email: "x@y.fr" } }]);
+  libre.ctx.location.hash = lien;
+  assert.equal((await libre.Compte.lireRetourEmail()).autreCompte, undefined);
+  assert.equal(libre.Compte.session().access_token, "jeton-mail");
+});

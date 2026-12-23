@@ -103,14 +103,19 @@
 
   if (typeof document === "undefined") return;
 
+  // Dès que la page est lue, sans attendre ses scripts (différés : « DOMContentLoaded » ne vient qu'après eux)
+  function quandPageLue(f) {
+    if (document.readyState !== "loading") f(); else document.addEventListener("readystatechange", f, { once: true });
+  }
+
   if (langue !== "en") {
-    document.addEventListener("DOMContentLoaded", poserBouton);
+    quandPageLue(poserBouton);
     return;
   }
 
   // ---------- Anglais ----------
   const ici = document.currentScript && document.currentScript.src;
-  if (ici && document.readyState === "loading") document.write('<script src="' + ici.replace(/langue\.js(\?.*)?$/, "langue-en.js") + '"><\/script>');
+  if (ici && document.readyState === "loading") document.write('<script src="' + ici.replace(/langue\.js(?=(\?.*)?$)/, "langue-en.js") + '"><\/script>');
   document.documentElement.lang = "en";
   // Page masquée jusqu'à la première traduction (au plus 1,5 s), pour éviter un éclair de français
   document.documentElement.classList.add("langue-attente");
@@ -213,5 +218,5 @@
     new MutationObserver(traduireTete).observe(document.head, { childList: true, subtree: true, characterData: true });
     if (!memorise) garderLangueDansLiens();
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", demarrer); else demarrer();
+  quandPageLue(demarrer);
 })();

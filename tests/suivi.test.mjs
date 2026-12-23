@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import vm from "node:vm";
 import { readFileSync } from "node:fs";
 
-const lire = f => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+const lire = f => readFileSync(new URL(`../${f}`, import.meta.url), "utf8").replace(/\?v=[0-9a-f]+(?=")/g, "");   // version des scripts : versions.test.mjs
 const { modeSite } = (() => { const c = vm.createContext({}); vm.runInContext(lire("js/mode-site.js"), c); return c; })();
 const LIMITE = "Tu suis déjà 30 fonds : retires-en un pour en ajouter.";
 
@@ -210,7 +210,7 @@ async function monCompte({ suivis = ["FR0011871128"], preferences, entrees = {},
   const el = id => (els[id] ||= element(id));
   const Compte = {
     session: () => ({ user: { id: "u1" } }), droits: async () => ({ offertes_restantes: 3 }), simulations: async () => [],
-    utilisateur: async () => ({ email: "a@exemple.fr" }), fondsSuivis: async () => suivis,
+    nettoyerRetourEmail: () => "", utilisateur: async () => ({ email: "a@exemple.fr" }), fondsSuivis: async () => suivis,
     preferencesAlertes: async () => preferences || { actives: true, nouveau_dic: true, frais: true, risque: true, seuil_baisse: null, reglages_fiche: {} },
     nePlusSuivre: async cle => { appels.push(["nePlusSuivre", cle]); suivis = suivis.filter(c => c !== cle); },
     enregistrerPreferences: async p => appels.push(["enregistrerPreferences", p])
@@ -296,7 +296,7 @@ test("compte.html : sections « Mes fonds suivis » et « Alertes par e-mail » 
   const bloc = html.slice(html.indexOf('<div data-seulement="comptes">'), html.indexOf('<section class="carte" data-seulement="gratuit">'));
   assert.ok(bloc.includes("<h2>Mes fonds suivis</h2>") && bloc.includes('id="liste-suivis"'));
   assert.ok(bloc.includes("<h2>Alertes par e-mail</h2>") && bloc.includes('id="form-alertes"'));
-  const place = s => html.indexOf(`<script src="${s}"></script>`);
+  const place = s => html.indexOf(`<script src="${s}" defer></script>`);
   for (const s of ["js/geco.js", "js/zones.js", "js/adresses.js"]) {
     assert.ok(place(s) > place("js/outils.js") && place(s) < place("js/espace-compte.js"), s);
   }

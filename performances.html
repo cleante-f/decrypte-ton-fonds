@@ -6,8 +6,9 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <title>Performances · Décrypte ton fonds</title>
   <meta name="description" content="Graphique interactif des performances d'un fonds (OPCVM, SICAV, FCP, ETF), avec comparaison aux grands marchés.">
-  <script src="js/mode-site.js"></script>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="preload" href="js/langue.js?v=c8e826b8" as="script">
+  <script src="js/mode-site.js?v=c8e826b8"></script>
+  <link rel="stylesheet" href="css/style.css?v=c8e826b8">
 </head>
 <body>
   <header class="site-header">
@@ -30,7 +31,7 @@
       <p class="sous-titre">Un graphique interactif : choisis la période et compare avec les grands marchés ou un autre fonds.</p>
       <form id="form-recherche" autocomplete="off">
         <label for="champ-recherche" class="sr-only">Code ISIN, ticker ou nom du fonds</label>
-        <input id="champ-recherche" type="search" placeholder="ex. FR0010135103, CW8 ou « Carmignac »" required>
+        <input id="champ-recherche" name="q" type="search" placeholder="ex. FR0010135103, CW8 ou « Carmignac »" required>
         <button type="submit" class="btn">Afficher</button>
       </form>
       <div id="exemples" class="exemples"></div>
@@ -50,23 +51,23 @@
 
   <div id="infobulle" role="tooltip" hidden></div>
 
-  <script src="data/annuaire.js"></script>
-  <script src="data/etats-unis-isin.js"></script>
-  <script src="data/references.js"></script>
-  <script src="js/glossaire.js"></script>
-  <script src="js/config.js"></script>
-  <script src="js/outils.js"></script>
-  <script src="js/geco.js"></script>
-  <script src="js/zones.js"></script>
-  <script src="js/etats-unis.js"></script>
-  <script src="js/adresses.js"></script>
-  <script src="js/style.js"></script>
-  <script src="js/affichage.js"></script>
-  <script src="js/config-compte.js"></script>
-  <script src="js/compte.js"></script>
-  <script src="js/nav.js"></script>
-  <script src="js/performances.js"></script>
-  <script src="js/infobulles.js"></script>
-  <script src="js/createur.js"></script>
+  <script src="data/annuaire-pages.js" defer></script>
+  <script src="data/etats-unis-isin.js" defer></script>
+  <script src="data/references.js" defer></script>
+  <script src="js/glossaire.js?v=c8e826b8" defer></script>
+  <script src="js/config.js?v=c8e826b8" defer></script>
+  <script src="js/outils.js?v=c8e826b8" defer></script>
+  <script src="js/geco.js?v=c8e826b8" defer></script>
+  <script src="js/zones.js?v=c8e826b8" defer></script>
+  <script src="js/etats-unis.js?v=c8e826b8" defer></script>
+  <script src="js/adresses.js?v=c8e826b8" defer></script>
+  <script src="js/style.js?v=c8e826b8" defer></script>
+  <script src="js/affichage.js?v=c8e826b8" defer></script>
+  <script src="js/config-compte.js?v=c8e826b8" defer></script>
+  <script src="js/compte.js?v=c8e826b8" defer></script>
+  <script src="js/nav.js?v=c8e826b8" defer></script>
+  <script src="js/performances.js?v=c8e826b8" defer></script>
+  <script src="js/infobulles.js?v=c8e826b8" defer></script>
+  <script src="js/createur.js?v=c8e826b8" defer></script>
 </body>
 </html>

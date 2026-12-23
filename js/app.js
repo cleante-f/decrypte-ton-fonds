@@ -1,7 +1,7 @@
 /*
  * Chef d'orchestre : recherche, navigation (#ISIN dans l'adresse), réglages et infobulles.
  *
- * Page fixe d'un fonds (fonds/…, scripts/construire_pages.mjs) : la page définit FICHE_FIXE (ISIN du fonds) juste avant ce script.
+ * Page fixe d'un fonds (fonds/…, scripts/construire_pages.mjs) : js/mode-site.js définit FICHE_FIXE (ISIN du fonds).
  * Sans « # » dans l'adresse, elle ouvre ce fonds sous son résumé ; un « # » l'emporte. Une recherche qui trouve un autre fonds
  * mène à decrypte.html#… (le résumé de la page ne parle que de son fonds).
  */
@@ -27,6 +27,22 @@ document.getElementById("exemples").innerHTML =
 // ---------- Recherche et navigation ----------
 
 let rechercheEnCours = 0; // évite qu'une ancienne recherche lente écrase une plus récente
+// Annonce pour les lecteurs d'écran : l'état seulement (« Fiche affichée »), pas toute la fiche relue à chaque étape du chargement
+const etatFiche = document.getElementById("etat-fiche");
+function annoncerFiche(texte) { if (etatFiche && etatFiche.textContent !== texte) etatFiche.textContent = texte; }
+
+// Réécrire la fiche efface l'élément où se trouve le clavier : on le retrouve dans la nouvelle version, au lieu de repartir en haut
+function garderFocus(zone, reecrire) {
+  const actif = document.activeElement;
+  const cle = el => [el.tagName, el.id, el.getAttribute("href"), el.getAttribute("class"), (el.textContent || "").trim().slice(0, 80)].join("|");
+  const suivi = actif && zone.contains && zone.contains(actif) && actif !== zone ? cle(actif) : "";
+  const rang = suivi ? [...zone.querySelectorAll(actif.tagName)].filter(el => cle(el) === suivi).indexOf(actif) : -1;
+  reecrire();
+  if (rang < 0) return;
+  const nouveau = [...zone.querySelectorAll(actif.tagName)].filter(el => cle(el) === suivi)[rang];
+  if (nouveau) nouveau.focus({ preventScroll: true });
+}
+
 let affichageEnCours = 0; // évite qu'une ancienne réponse lente écrase une fiche plus récente
 
 async function lancerRecherche(texte) {
@@ -43,6 +59,7 @@ async function lancerRecherche(texte) {
     if (location.hash === adresse) zoneResultat.replaceChildren(...avant); // fonds déjà ouvert : l'adresse ne change pas, on remet sa fiche
   } else {
     zoneResultat.innerHTML = afficherListe(texte, reels, lienFiche);
+    annoncerFiche(reels.length ? "Plusieurs fonds trouvés." : "Aucun fonds trouvé.");
   }
 }
 
@@ -62,6 +79,7 @@ async function afficherDepuisAdresse() {
   const numero = ++affichageEnCours;
   document.title = fondsDeLaPage ? titreInitial : "Décrypte ton fonds";
   if (!cle) { zoneResultat.innerHTML = ""; return; }
+  annoncerFiche("Chargement du fonds…");
 
   // Fonds de l'annuaire (fiche générée automatiquement). Un fonds d'une autre zone (États-Unis…) charge d'abord sa liste.
   if (zoneDeCle(cle) !== "europe") zoneResultat.innerHTML = `<div class="carte"><p class="chargement">Chargement du fonds…</p></div>`;
@@ -70,13 +88,21 @@ async function afficherDepuisAdresse() {
     entree = await entreeParCle(cle);
   } catch (err) {
     if (numero !== affichageEnCours) return;
+    annoncerFiche("Impossible de charger cette liste de fonds : recharge la page.");
     zoneResultat.innerHTML = `<div class="carte"><p class="non-dispo">Impossible de charger cette liste de fonds : recharge la page.</p></div>`;
     return;
   }
   if (numero !== affichageEnCours) return; // l'utilisateur a changé de fonds entre-temps
   if (!entree) {
     zoneResultat.innerHTML = afficherListe(cle, []);
+    annoncerFiche("Aucun fonds trouvé.");
     return;
+  }
+  // Fonds étranger : son identité dans les registres européens se charge avec sa fiche
+  if (entree.source !== "G" && entree.source !== "S") {
+    if (zoneDeCle(cle) === "europe") zoneResultat.innerHTML = `<div class="carte"><p class="chargement">Chargement du fonds…</p></div>`;
+    await chargerIdentite(entree);
+    if (numero !== affichageEnCours) return;
   }
   const isin = entree.isins.includes(cle) ? cle : entree.isins[0];
   if (!fondsDeLaPage) document.title = `${entree.nom} · Décrypte ton fonds`;
@@ -91,7 +117,8 @@ async function afficherDepuisAdresse() {
     if (numero !== affichageEnCours) return; // l'utilisateur a changé de fonds entre-temps
     const y = window.scrollY;
     try {
-      zoneResultat.innerHTML = afficherFicheAuto(entree, isin, donnees, false);
+      garderFocus(zoneResultat, () => { zoneResultat.innerHTML = afficherFicheAuto(entree, isin, donnees, false); });
+      annoncerFiche(donnees.composition && !donnees.composition.fini ? "Fiche affichée, analyse en cours…" : "Fiche affichée.");
       // Graphiques interactifs : le premier de la page suit la première source qui a un historique (GECO, SEC, cours en bourse) ;
       // quand un fonds américain coté en Europe a les deux derniers, le second graphique est celui du cours
       const historiqueSec = donnees.sec && donnees.sec.historique, historiqueCours = donnees.cours && donnees.cours.historique;
@@ -111,7 +138,7 @@ async function afficherDepuisAdresse() {
     try {
       donnees = await chargerDonneesGeco(entree, isin);
     } catch (err) {
-      donnees = { erreurs: ["connexion à GECO impossible (" + err.message + ")"] };
+      donnees = { erreurs: ["connexion à GECO impossible (" + err.message + ")"], sansDic: "panne" };
     }
     donnees.composition = { fini: false, progression: "Analyse des rendements du fonds…" };
     rendre();
@@ -241,12 +268,15 @@ async function completerAlternatives(entree, donnees, rendre, numero) {
     }));
     avecFrais.sort((a, b) => (a.frais === null) - (b.frais === null) || a.frais - b.frais);
     const autres = avecFrais.slice(0, 3);
-    for (const l of typeof ANNUAIRE !== "undefined" ? ANNUAIRE : []) {
-      if (autres.length >= 3) break;
-      if (l[0] !== "E" || indiceDuNom(l[3] || "") !== indice) continue;
-      const x = lireEntree(l);
-      if (!x.isins.length || x.isins.some(i => moi.has(i)) || !achetableEnFrance(x)) continue;
-      autres.push({ cle: x.isins[0], nom: x.nom, frais: null, pea: false, etf: x.etf });
+    // ETF européens du même indice, dans l'ordre de l'annuaire. « Notifié en France ? » est dans les registres de chaque candidat,
+    // chargés quatre par quatre : un par un, la section tarderait sur un téléphone.
+    const candidats = autres.length < 3 && typeof ANNUAIRE !== "undefined"
+      ? ANNUAIRE.filter(l => l[0] === "E" && indiceDuNom(l[3] || "") === indice).map(lireEntree).filter(x => x.isins.length && !x.isins.some(i => moi.has(i))) : [];
+    for (let i = 0; i < candidats.length && autres.length < 3; i += 4) {
+      const lot = candidats.slice(i, i + 4);
+      await Promise.all(lot.map(chargerIdentite));
+      if (numero !== affichageEnCours) return;
+      for (const x of lot) if (autres.length < 3 && achetableEnFrance(x)) autres.push({ cle: x.isins[0], nom: x.nom, frais: null, pea: false, etf: x.etf });
     }
     if (numero !== affichageEnCours) return;
     donnees.alternativesAutres = autres;

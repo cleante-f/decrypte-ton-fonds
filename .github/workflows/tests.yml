@@ -1,0 +1,36 @@
+# Tests hors ligne à chaque envoi et à chaque proposition de changement. Ils préviennent (croix rouge et e-mail de GitHub) mais n'empêchent
+# pas Cloudflare de publier : le contrôle avant l'envoi se fait avec /publier-site. Jamais tests/test_supabase.py (vraie base des comptes).
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020   # v4.4.0
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Site et fonctions (Node)
+        run: node --test "tests/*.test.mjs"
+      - name: Scripts de données (Python)
+        run: python3 -m unittest tests/test_etats_unis.py tests/test_registres_ue.py tests/test_sources_officielles.py
+      - name: Liste des fonds (Python)
+        run: python3 scripts/tests_annuaire.py

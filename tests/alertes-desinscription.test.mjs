@@ -145,7 +145,7 @@ test("désinscription : sans adresse du site (ORIGINES vide) → texte brut, jam
 });
 
 test("page du site alertes-desactivees.html : trois messages, lien vers Mon compte, jamais indexée, aucun stockage", () => {
-  const html = readFileSync(new URL("../alertes-desactivees.html", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../alertes-desactivees.html", import.meta.url), "utf8").replace(/\?v=[0-9a-f]+(?=")/g, "");
   const texte = html.replace(/\s+/g, " ");
   assert.match(html, /<meta name="robots" content="noindex">/);
   assert.ok(texte.includes("Alertes par e-mail désactivées."));
@@ -154,7 +154,7 @@ test("page du site alertes-desactivees.html : trois messages, lien vers Mon comp
   assert.ok(texte.includes("Une erreur est survenue, réessaie plus tard ou coupe les alertes dans"));
   assert.ok(html.includes('href="compte.html"'));
   assert.doesNotMatch(html, /<script>(?!<\/script>)|<script(?![^>]*\bsrc=)[^>]*>/, "pas de script en ligne");
-  assert.match(html, /<script src="js\/alertes-desactivees\.js"><\/script>/);
+  assert.match(html, /<script src="js\/alertes-desactivees\.js" defer><\/script>/);
   const script = readFileSync(new URL("../js/alertes-desactivees.js", import.meta.url), "utf8");
   assert.doesNotMatch(script, /localStorage|sessionStorage|cookie|fetch\(/);
   const sitemap = readFileSync(new URL("../scripts/construire_pages.mjs", import.meta.url), "utf8");

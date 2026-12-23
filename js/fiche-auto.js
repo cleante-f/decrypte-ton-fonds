@@ -214,10 +214,45 @@ function enBref(e, d) {
   return phrase ? `<p class="en-bref"><span class="en-bref-titre">En bref</span> ${phrase}</p>` : "";
 }
 
+// Pourquoi un chiffre du DIC manque : on ne dit « aucun DIC publié » que si GECO l'a vraiment répondu (d.sansDic : js/geco.js, js/app.js)
+function sansDic(quoi, d, absent) {
+  const raison = d && d.sansDic;
+  return `${quoi} : ${raison === "panne" ? "la base GECO de l'AMF ne répond pas. Réessaie plus tard"
+    : raison === "illisible" ? "le DIC publié dans GECO n'a pas pu être lu. Réessaie plus tard" : absent}.`;
+}
+
 // ---------- Identité officielle dans le registre européen FIRDS (data/firds.js, ESMA) ----------
 
+// Les registres (FIRDS, IDENTITE) pèsent 680 Ko : la page ne les charge pas d'avance. data/identite/ les découpe
+// (scripts/construire_fichiers_legers.mjs) : une partie commune, et les fonds étrangers répartis en morceaux par la règle ci-dessous.
+const NB_MORCEAUX_IDENTITE = 64;
+function morceauIdentite(e) {
+  const cle = e.isins[0] || e.source + e.cmpId;
+  let n = 0;
+  for (let i = 0; i < cle.length; i++) n += (i + 1) * cle.charCodeAt(i);
+  return n % NB_MORCEAUX_IDENTITE;
+}
+
+// Charge ce que les registres européens disent d'un fonds. Rien pour un fonds français ou américain ; la partie commune seule pour
+// un fonds R (ses informations sont dans data/registres-ue-infos.js). Un échec n'empêche pas la fiche : ces lignes manquent, c'est tout.
+async function chargerIdentite(e) {
+  if (e.source === "G" || e.source === "S") return;
+  const fichiers = ["commun"];
+  if (e.source !== "R") fichiers.push(String(morceauIdentite(e)).padStart(2, "0"));
+  try { await Promise.all(fichiers.map(f => chargerScript(`data/identite/${f}.js`))); } catch (err) { console.warn("Registres européens non chargés :", err.message); }
+  if (typeof FIRDS === "undefined" || typeof IDENTITE === "undefined") return;
+  for (const [fonds, bce, liquidite, notifies, esma] of (globalThis.MORCEAUX_IDENTITE || []).splice(0)) {
+    Object.assign(FIRDS.fonds, fonds);
+    Object.assign(IDENTITE.fonds, bce);
+    Object.assign(IDENTITE.liquidite, liquidite);
+    IDENTITE.notifFR.push(...notifies);
+    Object.assign(IDENTITE.esmaFonds, esma);
+    _notifFR = null;
+  }
+}
+
 // Fonds notifié pour la France d'après le registre ESMA (data/identite.js, liste des LEI) ; faux si les données manquent
-let _notifFR = null;   // ensemble des LEI, construit une seule fois
+let _notifFR = null;   // ensemble des LEI, reconstruit quand un morceau des registres arrive (chargerIdentite)
 function notifieFrance(e) {
   if (typeof FIRDS === "undefined" || typeof IDENTITE === "undefined" || !IDENTITE.notifFR) return false;
   if (!_notifFR) _notifFR = new Set(IDENTITE.notifFR);
@@ -808,7 +843,8 @@ function sectionRepartitionAuto(e, isin, d, dic, docsHtml, srcDic, chargement) {
       ${c.principale !== "style" && c.style ? blocStyle(c.style, c.qualite) : c.principale === "style" ? blocStyle(c.style, c.qualite) : ""}`;
   } else if (!chargement && (compo ? compo.fini : e.source === "S")) {
     corps += nonDispo(e.source === "G"
-      ? "Composition non calculable : aucun rapport annuel lisible dans GECO et historique de valeurs liquidatives insuffisant."
+      ? d && d.sansDic === "panne" ? "Composition non calculable : la base GECO de l'AMF ne répond pas. Réessaie plus tard."
+      : "Composition non calculable : aucun rapport annuel lisible dans GECO et historique de valeurs liquidatives insuffisant."
       : e.source === "S" ? "Composition non disponible : ce fonds n'a pas déposé d'inventaire N-PORT récent à la SEC."
       : "Composition non calculable : aucune donnée publique gratuite pour ce fonds et aucun fonds français ne suit un indice reconnu dans son nom.");
   }
@@ -1090,7 +1126,7 @@ function afficherFicheAuto(e, isin, d, chargement) {
     <section class="carte">
       <h2><span class="num-section">4.</span> Risque</h2>
       ${profil ? `<p class="resume">${esc(profil)}</p>` : ""}
-      ${sri ? `<h3>Indicateur de risque ${terme("sri", "SRI")} : ${sri}/7</h3>${echelleSri(sri)}` : nonDispo(dic ? "SRI non lisible dans le DIC (il est probablement affiché sous forme d'image)." : "SRI non disponible : aucun DIC n'est publié dans GECO pour ce fonds.")}
+      ${sri ? `<h3>Indicateur de risque ${terme("sri", "SRI")} : ${sri}/7</h3>${echelleSri(sri)}` : nonDispo(dic ? "SRI non lisible dans le DIC (il est probablement affiché sous forme d'image)." : sansDic("SRI non disponible", d, "aucun DIC n'est publié dans GECO pour ce fonds"))}
       ${s ? listeInfos([
         [terme("volatilite", "Volatilité") + " 1 an", pct(s.volatilite.a1)],
         [terme("volatilite", "Volatilité") + " 3 ans", pct(s.volatilite.a3)],
@@ -1135,7 +1171,7 @@ function afficherFicheAuto(e, isin, d, chargement) {
     ]) : avecFraisSec ? (!sec ? nonDispo("Frais non disponibles : nous n'avons pas de données de la SEC sur ce fonds. Consulte son prospectus sur EDGAR.")
         : fraisSecLus ? blocFraisSec(sec.frais)
         : nonDispo("Frais non publiés : aucun chiffre de frais n'a pu être lu dans le prospectus déposé à la SEC."))
-      : nonDispo(e.source === "G" ? "Frais non disponibles : aucun DIC publié dans GECO pour ce fonds." : "Frais non disponibles automatiquement pour ce fonds étranger : consulte son DIC.");
+      : nonDispo(e.source === "G" ? sansDic("Frais non disponibles", d, "aucun DIC publié dans GECO pour ce fonds") : "Frais non disponibles automatiquement pour ce fonds étranger : consulte son DIC.");
     const analyseLimitee = !dic && !fraisSecLus ? `<p class="note">Analyse limitée : sans DIC, les pièges liés aux frais, à la structure (fonds nourricier, fonds de fonds) et au levier ne peuvent pas être vérifiés.</p>` : "";
     sectionPiegesHtml = `
     <section class="carte carte-pieges">

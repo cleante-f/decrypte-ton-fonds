@@ -21,6 +21,28 @@
 
 // ---------- Hypothèses (modifiables dans les options avancées de la page) ----------
 
+// Réglages relus d'une simulation enregistrée. La base garde ce que le navigateur a envoyé, sans le contrôler : une simulation
+// fabriquée pourrait contenir du code au lieu d'un nombre. Seuls les réglages connus, de la forme attendue, sont repris TELS QUELS
+// (un nombre saisi « 1,5 » reste « 1,5 » : les calculs ne changent pas) ; les autres reprennent leur valeur par défaut.
+const NOMBRE_SAISI = /^\s*[-+]?(\d+([.,]\d*)?|[.,]\d+)(e[-+]?\d{1,3})?\s*$/i;
+function planEnregistre(plan, defaut, profils) {
+  const nombre = v => (typeof v === "number" && Number.isFinite(v)) || (typeof v === "string" && v.length <= 40 && (v === "" || NOMBRE_SAISI.test(v)));
+  const accepte = {
+    frequence: v => nombre(v) && [1, 3, 12].includes(Number(v)),
+    reinvestir: v => typeof v === "boolean", couple: v => typeof v === "boolean",
+    risque: v => typeof v === "string" && Object.prototype.hasOwnProperty.call(profils, v),
+    pays: v => v === "FR" || v === "autre",
+    enveloppe: v => ["aucune", "cto", "pea", "av", "pee"].includes(v),
+    inflation: v => v === null || nombre(v), fraisCourants: v => v === null || nombre(v)
+  };
+  const res = { ...defaut };
+  for (const cle of Object.keys(defaut)) {
+    if (cle === "debut" || !plan || typeof plan !== "object" || !Object.prototype.hasOwnProperty.call(plan, cle)) continue;
+    if ((accepte[cle] || nombre)(plan[cle])) res[cle] = plan[cle];
+  }
+  return res;
+}
+
 const HYPOTHESES_DEFAUT = {
   primeActions: 3.5,      // % par an au-dessus du taux d'État à 10 ans, rendement composé (ordre de grandeur des études de long terme)
   incertitude: 2.0,       // incertitude (%/an) de l'estimation « de marché » : dose le poids de l'historique

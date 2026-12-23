@@ -75,6 +75,7 @@ function localeSite() {
 
 function pct(valeur, decimales = 1) {
   if (valeur === null || valeur === undefined) return "n.d.";
+  if (typeof valeur !== "number") return String(valeur).replace(/[<>&"']/g, "") + " %";   // nombre saisi, gardé en texte (« 1.5 ») : inséré dans du HTML
   return valeur.toLocaleString(localeSite(), { minimumFractionDigits: decimales, maximumFractionDigits: decimales }) + " %";
 }
 

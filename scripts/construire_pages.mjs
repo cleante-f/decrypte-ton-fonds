@@ -170,8 +170,8 @@ export function pageFonds(e, resume, extras = {}) {
   // Un seul titre principal : le nom du fonds ; la recherche passe en sous-titre
   html = html.replace(/<h1>([^<]*)<\/h1>/, (m, texte) => `<h2>${texte}</h2>`);
   html = remplacer(html, '<div id="resultat"', resumeFixe(e, c, nomPage) + '<div id="resultat"');
-  html = remplacer(html, '<script src="../js/app.js"></script>',
-    `<script>var FICHE_FIXE = ${JSON.stringify(e.isins[0])};</script>\n  <script src="../js/app.js"></script>`);
+  // Fonds de la page : attribut lu par js/mode-site.js (FICHE_FIXE). Pas de script dans la page : la politique de sécurité les interdit
+  html = remplacer(html, '<html lang="fr">', `<html lang="fr" data-fiche-fixe="${esc(e.isins[0])}">`);
   return html;
 }
 
@@ -195,7 +195,8 @@ function pageSimple(gabarit, base, chemin, titre, description, contenu) {
   const tete = g.slice(0, g.indexOf("<body>"));
   const header = g.match(/<header class="site-header">[\s\S]*?<\/header>/)[0].replace(/ aria-current="page"/g, "");
   const footer = g.match(/<footer class="site-footer">[\s\S]*?<\/footer>/)[0];
-  const scripts = ["outils", "config-compte", "compte", "nav", "createur"].map(s => `  <script src="../js/${s}.js"></script>`).join("\n");
+  const version = (g.match(/js\/mode-site\.js(\?v=[0-9a-f]+)"/) || ["", ""])[1];   // celle du gabarit (scripts/versionner.mjs)
+  const scripts = ["outils", "config-compte", "compte", "nav", "createur"].map(s => `  <script src="../js/${s}.js${version}" defer></script>`).join("\n");
   return `${entete(tete, titre, description, base + chemin)}<body>
   ${header}
 

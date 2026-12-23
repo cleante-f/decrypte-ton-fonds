@@ -164,7 +164,7 @@ function lignesDePage(items) {
 // (utile pour les rapports de SICAV à compartiments qui dépassent parfois 1 000 pages).
 async function pagesDuPdf(url, surProgression, assez) {
   const lib = await chargerPdfJs();
-  const donnees = await (await gecoFetch(url)).arrayBuffer();
+  const donnees = await gecoDocument(url);
   const pdf = await lib.getDocument({ data: donnees, isEvalSupported: false }).promise;
   const pages = [];
   for (let p = 1; p <= pdf.numPages; p++) {

@@ -629,7 +629,7 @@ test("Décrypte : une fiche R charge les informations du registre, puis s'affich
   assert.ok(html.includes("<h1>GAM Star Absolute Return Macro</h1>") && html.includes("Central Bank of Ireland (CBI)") && html.includes("France, Autriche, Allemagne, Espagne"));
   assert.ok(html.includes("Notifié pour la commercialisation en France") && !html.includes("Chargement des données…"));
   assert.ok(!html.includes("Informations manquantes"));
-  assert.deepEqual(p.chargements, ["data/annuaire-registres-ue.js", "data/registres-ue-infos.js"]);
+  assert.deepEqual(p.chargements, ["data/annuaire-registres-ue.js", "data/identite/commun.js", "data/registres-ue-infos.js"]);
   assert.deepEqual(p.requetes, [], "ni cours en bourse ni GECO pour un fonds sans ISIN");
   assert.ok(!html.includes("Aucun cours relevé"));
 });
