@@ -140,21 +140,43 @@ async function limiter(fn) {
   try { return await fn(); } finally { _requetesEnCours--; const suivant = _fileAttente.shift(); if (suivant) suivant(); }
 }
 
-async function gecoFetch(url) {
-  return limiter(async () => {
-    for (let essai = 0; ; essai++) {
-      const r = await fetch(url);
-      if (r.ok) return r;
-      // 418 : c'est le code que la base GECO renvoie pendant ses opérations de maintenance
-      if (r.status === 418) throw new Error("la base GECO de l'AMF est momentanément en maintenance, réessaie un peu plus tard");
-      if (essai >= 1 || ![429, 502, 503].includes(r.status)) throw new Error(`GECO a répondu ${r.status}`);
-      await new Promise(ok => setTimeout(ok, 2500));
+// Sans délai, une base qui accepte l'appel mais ne répond pas laisserait la fiche sur « Chargement… » sans fin, et quatre appels
+// bloqués arrêteraient tous les suivants. Large, pour les téléphones lents ; plus long pour les documents (delai donné par l'appelant).
+let DELAI_GECO = 45000;   // millisecondes ; une variable pour que les tests puissent le raccourcir
+const DELAI_DOCUMENT = 3;   // fois DELAI_GECO
+
+// Appel à GECO, lecture de la réponse comprise (lire : r => r.json()…), dans la limite de 4 à la fois
+async function gecoLire(url, lire, delai = DELAI_GECO) {
+  const arret = typeof AbortController === "function" ? new AbortController() : null;
+  let minuteur = 0;
+  const trop = new Promise((ok, ko) => { minuteur = setTimeout(() => { ko(new Error("pas de réponse à temps")); if (arret) arret.abort(); }, delai); });
+  const demande = (async () => {
+    try { return await lire(await gecoReponse(url, arret ? { signal: arret.signal } : undefined)); } catch (e) {
+      throw e && e.name === "TypeError" ? new Error("pas de réponse") : e;   // « Failed to fetch » : réseau coupé ou base injoignable
     }
-  });
+  })();
+  demande.catch(() => { /* déjà signalé par « trop » */ });
+  try { return await Promise.race([demande, trop]); } finally { clearTimeout(minuteur); }
+}
+
+async function gecoReponse(url, options) {
+  for (let essai = 0; ; essai++) {
+    const r = await (options ? fetch(url, options) : fetch(url));
+    if (r.ok) return r;
+    // 418 : c'est le code que la base GECO renvoie pendant ses opérations de maintenance
+    if (r.status === 418) throw new Error("la base GECO de l'AMF est momentanément en maintenance, réessaie un peu plus tard");
+    if (essai >= 1 || ![429, 502, 503].includes(r.status)) throw new Error(`GECO a répondu ${r.status}`);
+    await new Promise(ok => setTimeout(ok, 2500));
+  }
 }
 
 async function gecoJson(chemin) {
-  return (await gecoFetch(GECO_API + chemin)).json();
+  return limiter(() => gecoLire(GECO_API + chemin, r => r.json()));
+}
+
+// Document (PDF) : son contenu brut
+async function gecoDocument(url) {
+  return limiter(() => gecoLire(url, r => r.arrayBuffer(), DELAI_GECO * DELAI_DOCUMENT));
 }
 
 function dateIso(d) { return d.toISOString().slice(0, 10); }
@@ -196,8 +218,9 @@ async function chargerDonneesGeco(entree, isinDemande) {
       res.dic = extraireDic(await texteDuPdf(`${GECO_API}/document/download/${dic.idInterne}`));
       res.dic.document = dic;
       res.dic.autrePart = autrePart ? `${autrePart.parNom} (${autrePart.isin})` : null;
-    } catch (e) { res.erreurs.push("lecture du DIC impossible (" + e.message + ")"); }
-  } else res.erreurs.push("aucun DIC publié dans GECO pour ce fonds");
+    } catch (e) { res.erreurs.push("lecture du DIC impossible (" + e.message + ")"); res.sansDic = "illisible"; }
+  } else if (documents.status === "fulfilled") res.erreurs.push("aucun DIC publié dans GECO pour ce fonds");
+  else { res.erreurs.push("liste des documents indisponible (" + documents.reason.message + ")"); res.sansDic = "panne"; }
   return res;
 }
 
@@ -304,7 +327,7 @@ function chargerPdfJs() {
 
 async function texteDuPdf(url) {
   const lib = await chargerPdfJs();
-  const donnees = await (await gecoFetch(url)).arrayBuffer();
+  const donnees = await gecoDocument(url);
   const pdf = await lib.getDocument({ data: donnees, isEvalSupported: false }).promise;
   let texte = "";
   for (let p = 1; p <= Math.min(pdf.numPages, 4); p++) {

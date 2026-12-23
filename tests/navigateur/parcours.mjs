@@ -89,9 +89,11 @@ export async function ouvrir(nav, origine, { repondre = fausseReponse, viewport 
   page.erreurs = []; page.appels = [];
   page.on("pageerror", e => page.erreurs.push(e.message));
   page.on("console", m => { if (m.type() === "error" && /Content.Security.Policy|Refused to/i.test(m.text())) page.erreurs.push(m.text()); });
-  await ctx.route(u => u.origin !== origine, r => {
+  await ctx.route(u => u.origin !== origine, async r => {
     const u = new URL(r.request().url());
     page.appels.push(u);
+    if (u.hostname === page.panne) return r.abort();
+    if (page.lenteur) await new Promise(ok => setTimeout(ok, page.lenteur));
     const rep = page.simulation && u.pathname === "/rest/v1/simulations" ? { ...repondre(u, "GET"), body: JSON.stringify(page.simulation) } : repondre(u, r.request().method());
     return rep ? r.fulfill(rep) : r.abort();
   });
@@ -156,6 +158,27 @@ export const PARCOURS = {
       await ficheFinie(page);
       garder(`fiche-page-${cle}`, await page.locator("#resultat").innerHTML());
     }
+  },
+  async "AMF en panne"({ page, gratuit }) {
+    page.panne = "geco.amf-france.org";
+    await page.goto(gratuit + "/decrypte.html#FR0010135103");
+    await ficheFinie(page);
+    const t = await texte(page, "#resultat");
+    assert.match(t, /SRI non disponible : la base GECO de l'AMF ne répond pas/);
+    assert.match(t, /Frais non disponibles : la base GECO de l'AMF ne répond pas/);
+    assert.match(t, /Composition non calculable : la base GECO de l'AMF ne répond pas/);
+    assert.doesNotMatch(t, /aucun DIC|aucun rapport annuel|Failed to fetch/i);
+  },
+  async clavier({ page, gratuit }) {
+    page.lenteur = 400;   // réponses lentes : la fiche est réécrite pendant que le clavier est dedans
+    await page.goto(gratuit + "/decrypte.html#FR0010135103");
+    const lien = page.locator("#resultat a", { hasText: "Simuler" }).first();
+    await lien.focus();
+    await page.evaluate(() => { window.__avant = document.activeElement; });
+    await ficheFinie(page);
+    assert.ok(await page.evaluate(() => window.__avant !== document.activeElement && !window.__avant.isConnected), "la fiche a bien été réécrite");
+    assert.match(await page.evaluate(() => document.activeElement.textContent), /Simuler/, "le clavier garde sa place");
+    await attendre(page, "#etat-fiche", "^Fiche affichée\\.$");
   },
   async simulateur({ page, gratuit, garder }) {
     await page.goto(gratuit + "/simulateur.html#FR0010135103");

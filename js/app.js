@@ -27,6 +27,22 @@ document.getElementById("exemples").innerHTML =
 // ---------- Recherche et navigation ----------
 
 let rechercheEnCours = 0; // évite qu'une ancienne recherche lente écrase une plus récente
+// Annonce pour les lecteurs d'écran : l'état seulement (« Fiche affichée »), pas toute la fiche relue à chaque étape du chargement
+const etatFiche = document.getElementById("etat-fiche");
+function annoncerFiche(texte) { if (etatFiche && etatFiche.textContent !== texte) etatFiche.textContent = texte; }
+
+// Réécrire la fiche efface l'élément où se trouve le clavier : on le retrouve dans la nouvelle version, au lieu de repartir en haut
+function garderFocus(zone, reecrire) {
+  const actif = document.activeElement;
+  const cle = el => [el.tagName, el.id, el.getAttribute("href"), el.getAttribute("class"), (el.textContent || "").trim().slice(0, 80)].join("|");
+  const suivi = actif && zone.contains && zone.contains(actif) && actif !== zone ? cle(actif) : "";
+  const rang = suivi ? [...zone.querySelectorAll(actif.tagName)].filter(el => cle(el) === suivi).indexOf(actif) : -1;
+  reecrire();
+  if (rang < 0) return;
+  const nouveau = [...zone.querySelectorAll(actif.tagName)].filter(el => cle(el) === suivi)[rang];
+  if (nouveau) nouveau.focus({ preventScroll: true });
+}
+
 let affichageEnCours = 0; // évite qu'une ancienne réponse lente écrase une fiche plus récente
 
 async function lancerRecherche(texte) {
@@ -43,6 +59,7 @@ async function lancerRecherche(texte) {
     if (location.hash === adresse) zoneResultat.replaceChildren(...avant); // fonds déjà ouvert : l'adresse ne change pas, on remet sa fiche
   } else {
     zoneResultat.innerHTML = afficherListe(texte, reels, lienFiche);
+    annoncerFiche(reels.length ? "Plusieurs fonds trouvés." : "Aucun fonds trouvé.");
   }
 }
 
@@ -62,6 +79,7 @@ async function afficherDepuisAdresse() {
   const numero = ++affichageEnCours;
   document.title = fondsDeLaPage ? titreInitial : "Décrypte ton fonds";
   if (!cle) { zoneResultat.innerHTML = ""; return; }
+  annoncerFiche("Chargement du fonds…");
 
   // Fonds de l'annuaire (fiche générée automatiquement). Un fonds d'une autre zone (États-Unis…) charge d'abord sa liste.
   if (zoneDeCle(cle) !== "europe") zoneResultat.innerHTML = `<div class="carte"><p class="chargement">Chargement du fonds…</p></div>`;
@@ -70,12 +88,14 @@ async function afficherDepuisAdresse() {
     entree = await entreeParCle(cle);
   } catch (err) {
     if (numero !== affichageEnCours) return;
+    annoncerFiche("Impossible de charger cette liste de fonds : recharge la page.");
     zoneResultat.innerHTML = `<div class="carte"><p class="non-dispo">Impossible de charger cette liste de fonds : recharge la page.</p></div>`;
     return;
   }
   if (numero !== affichageEnCours) return; // l'utilisateur a changé de fonds entre-temps
   if (!entree) {
     zoneResultat.innerHTML = afficherListe(cle, []);
+    annoncerFiche("Aucun fonds trouvé.");
     return;
   }
   // Fonds étranger : son identité dans les registres européens se charge avec sa fiche
@@ -97,7 +117,8 @@ async function afficherDepuisAdresse() {
     if (numero !== affichageEnCours) return; // l'utilisateur a changé de fonds entre-temps
     const y = window.scrollY;
     try {
-      zoneResultat.innerHTML = afficherFicheAuto(entree, isin, donnees, false);
+      garderFocus(zoneResultat, () => { zoneResultat.innerHTML = afficherFicheAuto(entree, isin, donnees, false); });
+      annoncerFiche(donnees.composition && !donnees.composition.fini ? "Fiche affichée, analyse en cours…" : "Fiche affichée.");
       // Graphiques interactifs : le premier de la page suit la première source qui a un historique (GECO, SEC, cours en bourse) ;
       // quand un fonds américain coté en Europe a les deux derniers, le second graphique est celui du cours
       const historiqueSec = donnees.sec && donnees.sec.historique, historiqueCours = donnees.cours && donnees.cours.historique;
@@ -117,7 +138,7 @@ async function afficherDepuisAdresse() {
     try {
       donnees = await chargerDonneesGeco(entree, isin);
     } catch (err) {
-      donnees = { erreurs: ["connexion à GECO impossible (" + err.message + ")"] };
+      donnees = { erreurs: ["connexion à GECO impossible (" + err.message + ")"], sansDic: "panne" };
     }
     donnees.composition = { fini: false, progression: "Analyse des rendements du fonds…" };
     rendre();
