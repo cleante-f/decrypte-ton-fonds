@@ -553,7 +553,15 @@ le fichier ne serait pas chargé chez les visiteurs équipés d'un bloqueur et l
 
 | Fichier | Rôle |
 |---|---|
-| `data/annuaire.js` | Liste de tous les fonds (générée par le script) |
+| `data/annuaire.js` | Liste de tous les fonds (générée par le script), lue par les scripts |
+| `data/annuaire-pages.js` / `data/identite/` | La même liste en plus léger, et les registres européens (`firds.js`, `identite.js`) découpés par groupe de fonds : ce que chargent les pages |
+| `scripts/construire_fichiers_legers.mjs` | Génère ces fichiers légers ; à relancer après chaque changement de `annuaire.js`, `firds.js` ou `identite.js` |
+| `js/langue.js` / `js/langue-en.js` | Version anglaise : bouton FR/EN, traduction de la page ; dictionnaire (chargé en anglais seulement) |
+| `js/accueil.js` | Chiffres de l'annuaire sur l'accueil |
+| `serveur/entetes.js` / `_headers` | En-têtes de sécurité, identiques dans les deux fichiers (la politique complète est en observation) |
+| `scripts/comparer_annuaire.mjs` / `.github/workflows/annuaire.yml` | Nouvelle liste des fonds : contrôle avant publication ; tâche à lancer à la main pour l'instant |
+| `.github/workflows/tests.yml` | Tests hors ligne à chaque envoi |
+| `tests/navigateur/parcours.mjs` | Parcours essentiels dans un vrai navigateur, services simulés (`node tests/navigateur/parcours.mjs`) |
 | `js/geco.js` | Appels à l'API GECO, calculs sur l'historique, lecture du DIC (pdf.js) |
 | `js/inventaire.js` | Moteur 1 : lecture de l'inventaire des rapports annuels (PDF) |
 | `js/style.js` | Moteur 2 : analyse des rendements, recherche d'un fonds jumeau |
