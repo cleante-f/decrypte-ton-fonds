@@ -97,6 +97,15 @@ test("js/mode-site.js chargé en premier dans le <head>", () => {
   }
 });
 
+test("js/langue.js demandé dès le début de la page : sans cela, elle reste blanche plusieurs secondes sur téléphone", () => {
+  // mode-site.js ajoute langue.js pendant la lecture de la page ; sans préchargement, il passe derrière tous les scripts du bas de page
+  for (const nom of PAGES) {
+    const head = HEAD(nom), lien = '<link rel="preload" href="js/langue.js" as="script">';
+    assert.ok(head.includes(lien), `${nom} : préchargement absent`);
+    assert.ok(head.indexOf(lien) < head.indexOf("<script"), `${nom} : préchargement à placer avant mode-site.js`);
+  }
+});
+
 test("éléments réservés au mode comptes", () => {
   const index = lirePage("index");
   // « Se connecter » / « Mon compte » : sur chaque page (le test « en-tête identique » réécrit ce lien avant de comparer)
