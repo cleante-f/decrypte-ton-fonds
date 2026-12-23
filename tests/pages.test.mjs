@@ -153,7 +153,7 @@ test("décrypte, performances, simulateur : correspondance des fonds américains
   for (const nom of ["decrypte", "performances", "simulateur"]) {
     const scripts = [...lirePage(nom).matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]);
     const place = src => { const i = scripts.indexOf(src); assert.ok(i >= 0, `${nom} : ${src} absent`); return i; };
-    assert.equal(place("data/etats-unis-isin.js"), place("data/annuaire.js") + 1, `${nom} : data/etats-unis-isin.js juste après data/annuaire.js`);
+    assert.equal(place("data/etats-unis-isin.js"), place("data/annuaire-pages.js") + 1, `${nom} : data/etats-unis-isin.js juste après data/annuaire-pages.js`);
     assert.equal(place("js/zones.js"), place("js/geco.js") + 1, `${nom} : js/zones.js juste après js/geco.js`);
     assert.equal(place("js/etats-unis.js"), place("js/zones.js") + 1, `${nom} : js/etats-unis.js juste après js/zones.js (il s'en sert pour charger ses morceaux)`);
     assert.ok(!scripts.some(src => src.startsWith("data/etats-unis/")), `${nom} : les morceaux de données ne se chargent qu'à la demande (js/etats-unis.js)`);

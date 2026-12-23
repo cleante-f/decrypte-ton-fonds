@@ -18,9 +18,11 @@ on:
       - data/alternatives.js
       - decrypte.html
       - js/adresses.js
+      - js/fiche-auto.js
       - js/geco.js
       - js/style.js
       - scripts/construire_pages.mjs
+      - scripts/construire_fichiers_legers.mjs
   workflow_dispatch:
 
 permissions:
@@ -69,13 +71,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
-      - name: Construire les pages des fonds
-        run: node scripts/construire_pages.mjs
+      - name: Construire les pages des fonds et les fichiers légers
+        run: node scripts/construire_pages.mjs && node scripts/construire_fichiers_legers.mjs
       - name: Enregistrer les pages
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for chemin in fonds classements sitemap*.xml robots.txt; do
+          for chemin in data/annuaire-pages.js data/identite fonds classements sitemap*.xml robots.txt; do
             if compgen -G "$chemin" > /dev/null; then git add -A -- $chemin; fi
           done
           if git diff --cached --quiet; then

@@ -216,8 +216,36 @@ function enBref(e, d) {
 
 // ---------- Identité officielle dans le registre européen FIRDS (data/firds.js, ESMA) ----------
 
+// Les registres (FIRDS, IDENTITE) pèsent 680 Ko : la page ne les charge pas d'avance. data/identite/ les découpe
+// (scripts/construire_fichiers_legers.mjs) : une partie commune, et les fonds étrangers répartis en morceaux par la règle ci-dessous.
+const NB_MORCEAUX_IDENTITE = 64;
+function morceauIdentite(e) {
+  const cle = e.isins[0] || e.source + e.cmpId;
+  let n = 0;
+  for (let i = 0; i < cle.length; i++) n += (i + 1) * cle.charCodeAt(i);
+  return n % NB_MORCEAUX_IDENTITE;
+}
+
+// Charge ce que les registres européens disent d'un fonds. Rien pour un fonds français ou américain ; la partie commune seule pour
+// un fonds R (ses informations sont dans data/registres-ue-infos.js). Un échec n'empêche pas la fiche : ces lignes manquent, c'est tout.
+async function chargerIdentite(e) {
+  if (e.source === "G" || e.source === "S") return;
+  const fichiers = ["commun"];
+  if (e.source !== "R") fichiers.push(String(morceauIdentite(e)).padStart(2, "0"));
+  try { await Promise.all(fichiers.map(f => chargerScript(`data/identite/${f}.js`))); } catch (err) { console.warn("Registres européens non chargés :", err.message); }
+  if (typeof FIRDS === "undefined" || typeof IDENTITE === "undefined") return;
+  for (const [fonds, bce, liquidite, notifies, esma] of (globalThis.MORCEAUX_IDENTITE || []).splice(0)) {
+    Object.assign(FIRDS.fonds, fonds);
+    Object.assign(IDENTITE.fonds, bce);
+    Object.assign(IDENTITE.liquidite, liquidite);
+    IDENTITE.notifFR.push(...notifies);
+    Object.assign(IDENTITE.esmaFonds, esma);
+    _notifFR = null;
+  }
+}
+
 // Fonds notifié pour la France d'après le registre ESMA (data/identite.js, liste des LEI) ; faux si les données manquent
-let _notifFR = null;   // ensemble des LEI, construit une seule fois
+let _notifFR = null;   // ensemble des LEI, reconstruit quand un morceau des registres arrive (chargerIdentite)
 function notifieFrance(e) {
   if (typeof FIRDS === "undefined" || typeof IDENTITE === "undefined" || !IDENTITE.notifFR) return false;
   if (!_notifFR) _notifFR = new Set(IDENTITE.notifFR);

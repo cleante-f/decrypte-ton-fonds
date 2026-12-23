@@ -134,7 +134,7 @@ test("réglages par défaut : adresse et clé publique lues dans js/config-compt
 // Dossiers publics exclus en entier (pages des fonds, classements, cours) : sans eux, Google et les visiteurs useraient
 // le quota gratuit des Functions de Cloudflare (100 000 appels par jour). Aucun fichier protégé n'y est rangé, et Cloudflare
 // ne résout pas une adresse déguisée (/fonds/%2e%2e/simulateur.html → page par défaut, vérifié en ligne le 23/10/2026).
-const DOSSIERS_PUBLICS = ["/fonds/*", "/classements/*", "/data/cours/*", "/data/etats-unis/*"];
+const DOSSIERS_PUBLICS = ["/fonds/*", "/classements/*", "/data/cours/*", "/data/etats-unis/*", "/data/identite/*"];
 
 test("_routes.json : tout passe par le contrôle, sauf des fichiers publics nommés exactement et des dossiers publics", () => {
   const routes = JSON.parse(readFileSync(new URL("../_routes.json", import.meta.url), "utf8"));

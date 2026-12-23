@@ -78,6 +78,12 @@ async function afficherDepuisAdresse() {
     zoneResultat.innerHTML = afficherListe(cle, []);
     return;
   }
+  // Fonds étranger : son identité dans les registres européens se charge avec sa fiche
+  if (entree.source !== "G" && entree.source !== "S") {
+    if (zoneDeCle(cle) === "europe") zoneResultat.innerHTML = `<div class="carte"><p class="chargement">Chargement du fonds…</p></div>`;
+    await chargerIdentite(entree);
+    if (numero !== affichageEnCours) return;
+  }
   const isin = entree.isins.includes(cle) ? cle : entree.isins[0];
   if (!fondsDeLaPage) document.title = `${entree.nom} · Décrypte ton fonds`;
   const enGeco = entree.source === "G";
@@ -245,7 +251,10 @@ async function completerAlternatives(entree, donnees, rendre, numero) {
       if (autres.length >= 3) break;
       if (l[0] !== "E" || indiceDuNom(l[3] || "") !== indice) continue;
       const x = lireEntree(l);
-      if (!x.isins.length || x.isins.some(i => moi.has(i)) || !achetableEnFrance(x)) continue;
+      if (!x.isins.length || x.isins.some(i => moi.has(i))) continue;
+      await chargerIdentite(x);   // notifié en France ? (morceau des registres européens de ce candidat)
+      if (numero !== affichageEnCours) return;
+      if (!achetableEnFrance(x)) continue;
       autres.push({ cle: x.isins[0], nom: x.nom, frais: null, pea: false, etf: x.etf });
     }
     if (numero !== affichageEnCours) return;
