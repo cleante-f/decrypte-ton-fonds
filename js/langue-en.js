@@ -714,6 +714,7 @@ const LANGUE_EN = {
     "Chargement de tout l'historique des valeurs liquidatives…": "Loading the full NAV history…",
     "Chargement des données…": "Loading data…",
     "Chargement des rendements déclarés à la SEC…": "Loading the returns reported to the SEC…",
+    "Ce lien concerne un autre compte que celui connecté ici. Déconnecte-toi, puis demande un nouvel e-mail.": "This link is for a different account than the one signed in here. Sign out, then request a new email.",
     "Chargement du fonds…": "Loading the fund…",
     "chargement…": "loading…",
     "Chargement…": "Loading…",

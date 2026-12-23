@@ -115,7 +115,7 @@
 
   // ---------- Anglais ----------
   const ici = document.currentScript && document.currentScript.src;
-  if (ici && document.readyState === "loading") document.write('<script src="' + ici.replace(/langue\.js(\?.*)?$/, "langue-en.js") + '"><\/script>');
+  if (ici && document.readyState === "loading") document.write('<script src="' + ici.replace(/langue\.js(?=(\?.*)?$)/, "langue-en.js") + '"><\/script>');
   document.documentElement.lang = "en";
   // Page masquée jusqu'à la première traduction (au plus 1,5 s), pour éviter un éclair de français
   document.documentElement.classList.add("langue-attente");

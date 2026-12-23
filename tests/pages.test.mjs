@@ -5,7 +5,8 @@ import { readFileSync } from "node:fs";
 
 const PAGES = ["index", "decrypte", "performances", "simulateur", "connexion", "compte", "abonnement", "confidentialite",
   "mentions-legales", "cgv", "alertes-desactivees"];
-export const lirePage = nom => readFileSync(new URL(`../${nom}.html`, import.meta.url), "utf8");
+// Sans la version des scripts (« ?v=… »), contrôlée par versions.test.mjs
+export const lirePage = nom => readFileSync(new URL(`../${nom}.html`, import.meta.url), "utf8").replace(/\?v=[0-9a-f]+(?=")/g, "");
 const CSS = readFileSync(new URL("../css/style.css", import.meta.url), "utf8");
 // Premier bloc <header class="site-header"> ou <footer class="site-footer">, espaces normalisés
 export function bloc(html, balise) {

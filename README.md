@@ -558,6 +558,7 @@ le fichier ne serait pas chargé chez les visiteurs équipés d'un bloqueur et l
 | `scripts/construire_fichiers_legers.mjs` | Génère ces fichiers légers ; à relancer après chaque changement de `annuaire.js`, `firds.js` ou `identite.js` |
 | `js/langue.js` / `js/langue-en.js` | Version anglaise : bouton FR/EN, traduction de la page ; dictionnaire (chargé en anglais seulement) |
 | `js/accueil.js` | Chiffres de l'annuaire sur l'accueil |
+| `scripts/versionner.mjs` | Version des scripts dans les pages (`?v=…`) ; à relancer avant `construire_pages.mjs` après tout changement de `js/` ou `css/` |
 | `serveur/entetes.js` / `_headers` | En-têtes de sécurité, identiques dans les deux fichiers (la politique complète est en observation) |
 | `scripts/comparer_annuaire.mjs` / `.github/workflows/annuaire.yml` | Nouvelle liste des fonds : contrôle avant publication ; tâche à lancer à la main pour l'instant |
 | `.github/workflows/tests.yml` | Tests hors ligne à chaque envoi |

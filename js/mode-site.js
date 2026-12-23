@@ -150,5 +150,5 @@ if (typeof document !== "undefined" && document.documentElement && document.docu
 // Dans un navigateur seulement (ce fichier est aussi importé par serveur/acces.js) ; document.write garde l'ordre des scripts
 // (js/langue.js doit être lu avant les scripts de la page, qui peuvent appeler t()).
 if (typeof document !== "undefined" && document.currentScript && document.readyState === "loading") {
-  document.write('<script src="' + document.currentScript.src.replace(/mode-site\.js(\?.*)?$/, "langue.js") + '"><\/script>');
+  document.write('<script src="' + document.currentScript.src.replace(/mode-site\.js(?=(\?.*)?$)/, "langue.js") + '"><\/script>');
 }

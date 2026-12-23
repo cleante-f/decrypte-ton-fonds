@@ -7,9 +7,9 @@
   <title>Connexion · Décrypte ton fonds</title>
   <meta name="description" content="Crée ton compte Décrypte ton fonds ou connecte-toi.">
   <meta name="robots" content="noindex">
-  <link rel="preload" href="js/langue.js" as="script">
-  <script src="js/mode-site.js"></script>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="preload" href="js/langue.js?v=c8e826b8" as="script">
+  <script src="js/mode-site.js?v=c8e826b8"></script>
+  <link rel="stylesheet" href="css/style.css?v=c8e826b8">
 </head>
 <body>
   <header class="site-header">
@@ -31,7 +31,7 @@
       <h1 id="titre-compte">Se connecter</h1>
       <p id="message-compte" class="note" role="status" aria-live="polite" hidden></p>
 
-      <form id="form-inscription" class="carte formulaire-compte" data-vue="inscription" hidden>
+      <form id="form-inscription" method="post" class="carte formulaire-compte" data-vue="inscription" hidden>
         <p class="resume" data-si-paiement="actif">Crée ton compte gratuitement : <strong>3 simulations offertes</strong>, enregistrées et retrouvables sur tous tes appareils.</p>
         <p class="resume" data-si-paiement="coupe">Crée ton compte gratuitement : le simulateur s'ouvre, et tes simulations sont enregistrées et retrouvables sur tous tes appareils.</p>
         <label>Adresse e-mail <input type="email" name="email" autocomplete="email" required></label>
@@ -45,7 +45,7 @@
         <p class="bascule-compte">Tu as déjà un compte ? <button type="button" class="lien-bouton" data-vers="connexion">Se connecter</button></p>
       </form>
 
-      <form id="form-connexion" class="carte formulaire-compte" data-vue="connexion">
+      <form id="form-connexion" method="post" class="carte formulaire-compte" data-vue="connexion">
         <label>Adresse e-mail <input type="email" name="email" autocomplete="email" required></label>
         <label>Mot de passe <input type="password" name="mdp" autocomplete="current-password" required></label>
         <div class="captcha" data-captcha></div>
@@ -55,7 +55,7 @@
           <small data-si-paiement="actif">(3 simulations offertes)</small></p>
       </form>
 
-      <form id="form-oubli" class="carte formulaire-compte" data-vue="oubli" hidden>
+      <form id="form-oubli" method="post" class="carte formulaire-compte" data-vue="oubli" hidden>
         <p>Indique ton adresse : tu recevras un lien pour choisir un nouveau mot de passe.</p>
         <label>Adresse e-mail <input type="email" name="email" autocomplete="email" required></label>
         <div class="captcha" data-captcha></div>
@@ -63,7 +63,7 @@
         <p class="bascule-compte"><button type="button" class="lien-bouton" data-vers="connexion">Retour à la connexion</button></p>
       </form>
 
-      <form id="form-nouveau-mdp" class="carte formulaire-compte" data-vue="nouveau-mdp" hidden>
+      <form id="form-nouveau-mdp" method="post" class="carte formulaire-compte" data-vue="nouveau-mdp" hidden>
         <p>Choisis ton nouveau mot de passe.</p>
         <label>Nouveau mot de passe <small>(10 caractères au moins)</small> <input type="password" name="mdp" autocomplete="new-password" minlength="10" required></label>
         <button type="submit" class="btn">Enregistrer</button>
@@ -85,11 +85,11 @@
     <p class="liens-pied"><a href="mentions-legales.html">Mentions légales</a> · <span data-seulement="comptes"><a href="cgv.html">CGV</a> · </span><a href="confidentialite.html">Confidentialité</a></p>
   </footer>
 
-  <script src="js/outils.js" defer></script>
-  <script src="js/config-compte.js" defer></script>
-  <script src="js/compte.js" defer></script>
-  <script src="js/nav.js" defer></script>
-  <script src="js/createur.js" defer></script>
-  <script src="js/connexion.js" defer></script>
+  <script src="js/outils.js?v=c8e826b8" defer></script>
+  <script src="js/config-compte.js?v=c8e826b8" defer></script>
+  <script src="js/compte.js?v=c8e826b8" defer></script>
+  <script src="js/nav.js?v=c8e826b8" defer></script>
+  <script src="js/createur.js?v=c8e826b8" defer></script>
+  <script src="js/connexion.js?v=c8e826b8" defer></script>
 </body>
 </html>

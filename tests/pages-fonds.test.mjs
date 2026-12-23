@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pageFonds, pagesClassement, sitemaps, robotsTxt, ecrireSiChange, supprimerDisparues, fondsDesPages, nomsDesPages, pagesDesFonds, fraisAlternatives, BASE } from "../scripts/construire_pages.mjs";
 
-const lire = f => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+const lire = f => readFileSync(new URL(`../${f}`, import.meta.url), "utf8").replace(/\?v=[0-9a-f]+(?=")/g, "");   // version des scripts : versions.test.mjs
 
 // js/adresses.js est un script classique du navigateur : on le charge comme le navigateur (variables globales)
 const site = vm.createContext({});
@@ -134,7 +134,7 @@ test("page d'un ETF étranger : identité et frais de la liste des alternatives"
 });
 
 test("page d'un fonds : mêmes scripts que decrypte.html, en ../, et fonds de la page dans <html>", () => {
-  const html = pageFonds(lireEntree(SP500), RESUMES.fonds.FR0011871128);
+  const html = pageFonds(lireEntree(SP500), RESUMES.fonds.FR0011871128, { gabarit: lire("decrypte.html") });
   const scripts = h => [...h.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
   assert.deepEqual(scripts(html), scripts(lire("decrypte.html")).map(s => "../" + s));
   assert.ok(html.includes('<link rel="stylesheet" href="../css/style.css">'));
@@ -151,7 +151,7 @@ test("page d'un fonds : mêmes scripts que decrypte.html, en ../, et fonds de la
 
 test("classements : PEA par indice trié par frais, page par indice, par catégorie avec SRI, index A–Z", () => {
   const fonds = fondsDesPages([CARMIGNAC, SP500, CW8, BIZARRE, PEA_EURO, PEA_CHER]);
-  const pages = pagesClassement(fonds, RESUMES, ALT);
+  const pages = pagesClassement(fonds, RESUMES, ALT, { gabarit: lire("decrypte.html") });
   const pea = pages["classements/etf-pea.html"];
   assert.ok(pea, Object.keys(pages).join(" "));
   // section S&P 500 : Amundi (0,12 %) avant l'autre (0,5 %) ; Euro Stoxx 50 sans frais connus figure aussi

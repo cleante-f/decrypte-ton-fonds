@@ -268,15 +268,15 @@ async function completerAlternatives(entree, donnees, rendre, numero) {
     }));
     avecFrais.sort((a, b) => (a.frais === null) - (b.frais === null) || a.frais - b.frais);
     const autres = avecFrais.slice(0, 3);
-    for (const l of typeof ANNUAIRE !== "undefined" ? ANNUAIRE : []) {
-      if (autres.length >= 3) break;
-      if (l[0] !== "E" || indiceDuNom(l[3] || "") !== indice) continue;
-      const x = lireEntree(l);
-      if (!x.isins.length || x.isins.some(i => moi.has(i))) continue;
-      await chargerIdentite(x);   // notifié en France ? (morceau des registres européens de ce candidat)
+    // ETF européens du même indice, dans l'ordre de l'annuaire. « Notifié en France ? » est dans les registres de chaque candidat,
+    // chargés quatre par quatre : un par un, la section tarderait sur un téléphone.
+    const candidats = autres.length < 3 && typeof ANNUAIRE !== "undefined"
+      ? ANNUAIRE.filter(l => l[0] === "E" && indiceDuNom(l[3] || "") === indice).map(lireEntree).filter(x => x.isins.length && !x.isins.some(i => moi.has(i))) : [];
+    for (let i = 0; i < candidats.length && autres.length < 3; i += 4) {
+      const lot = candidats.slice(i, i + 4);
+      await Promise.all(lot.map(chargerIdentite));
       if (numero !== affichageEnCours) return;
-      if (!achetableEnFrance(x)) continue;
-      autres.push({ cle: x.isins[0], nom: x.nom, frais: null, pea: false, etf: x.etf });
+      for (const x of lot) if (autres.length < 3 && achetableEnFrance(x)) autres.push({ cle: x.isins[0], nom: x.nom, frais: null, pea: false, etf: x.etf });
     }
     if (numero !== affichageEnCours) return;
     donnees.alternativesAutres = autres;

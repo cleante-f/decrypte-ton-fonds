@@ -195,7 +195,8 @@ function pageSimple(gabarit, base, chemin, titre, description, contenu) {
   const tete = g.slice(0, g.indexOf("<body>"));
   const header = g.match(/<header class="site-header">[\s\S]*?<\/header>/)[0].replace(/ aria-current="page"/g, "");
   const footer = g.match(/<footer class="site-footer">[\s\S]*?<\/footer>/)[0];
-  const scripts = ["outils", "config-compte", "compte", "nav", "createur"].map(s => `  <script src="../js/${s}.js" defer></script>`).join("\n");
+  const version = (g.match(/js\/mode-site\.js(\?v=[0-9a-f]+)"/) || ["", ""])[1];   // celle du gabarit (scripts/versionner.mjs)
+  const scripts = ["outils", "config-compte", "compte", "nav", "createur"].map(s => `  <script src="../js/${s}.js${version}" defer></script>`).join("\n");
   return `${entete(tete, titre, description, base + chemin)}<body>
   ${header}
 

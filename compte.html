@@ -7,9 +7,9 @@
   <title>Mon compte · Décrypte ton fonds</title>
   <meta name="description" content="Ton compte Décrypte ton fonds : simulations enregistrées, fonds suivis, alertes par e-mail, données personnelles.">
   <meta name="robots" content="noindex">
-  <link rel="preload" href="js/langue.js" as="script">
-  <script src="js/mode-site.js"></script>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="preload" href="js/langue.js?v=c8e826b8" as="script">
+  <script src="js/mode-site.js?v=c8e826b8"></script>
+  <link rel="stylesheet" href="css/style.css?v=c8e826b8">
 </head>
 <body>
   <header class="site-header">
@@ -44,15 +44,15 @@
       <section class="carte" id="alertes">
         <h2>Alertes par e-mail</h2>
         <p class="aide">Un e-mail par jour au plus, qui regroupe les alertes de tes fonds suivis. Chaque e-mail contient un lien pour les désactiver en un clic.</p>
-        <form id="form-alertes" class="formulaire-compte"><p class="chargement">Chargement…</p></form>
+        <form id="form-alertes" method="post" class="formulaire-compte"><p class="chargement">Chargement…</p></form>
       </section>
       <section class="carte">
         <h2>Mes informations</h2>
-        <form id="form-email" class="formulaire-compte formulaire-ligne">
+        <form id="form-email" method="post" class="formulaire-compte formulaire-ligne">
           <label>Adresse e-mail <input type="email" name="email" autocomplete="email" required></label>
           <button type="submit" class="btn btn-secondaire">Changer d'adresse</button>
         </form>
-        <form id="form-mdp" class="formulaire-compte formulaire-ligne">
+        <form id="form-mdp" method="post" class="formulaire-compte formulaire-ligne">
           <label>Nouveau mot de passe <input type="password" name="mdp" autocomplete="new-password" minlength="10" required></label>
           <button type="submit" class="btn btn-secondaire">Changer le mot de passe</button>
         </form>
@@ -79,15 +79,15 @@
     <p class="liens-pied"><a href="mentions-legales.html">Mentions légales</a> · <span data-seulement="comptes"><a href="cgv.html">CGV</a> · </span><a href="confidentialite.html">Confidentialité</a></p>
   </footer>
 
-  <script src="js/outils.js" defer></script>
-  <script src="js/geco.js" defer></script>
-  <script src="js/zones.js" defer></script>
-  <script src="js/adresses.js" defer></script>
-  <script src="js/affichage.js" defer></script>
-  <script src="js/config-compte.js" defer></script>
-  <script src="js/compte.js" defer></script>
-  <script src="js/nav.js" defer></script>
-  <script src="js/createur.js" defer></script>
-  <script src="js/espace-compte.js" defer></script>
+  <script src="js/outils.js?v=c8e826b8" defer></script>
+  <script src="js/geco.js?v=c8e826b8" defer></script>
+  <script src="js/zones.js?v=c8e826b8" defer></script>
+  <script src="js/adresses.js?v=c8e826b8" defer></script>
+  <script src="js/affichage.js?v=c8e826b8" defer></script>
+  <script src="js/config-compte.js?v=c8e826b8" defer></script>
+  <script src="js/compte.js?v=c8e826b8" defer></script>
+  <script src="js/nav.js?v=c8e826b8" defer></script>
+  <script src="js/createur.js?v=c8e826b8" defer></script>
+  <script src="js/espace-compte.js?v=c8e826b8" defer></script>
 </body>
 </html>

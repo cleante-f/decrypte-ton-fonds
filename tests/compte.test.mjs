@@ -186,3 +186,18 @@ test("retour du changement d'e-mail sur compte.html : adresse nettoyée, session
   n.ctx.location.hash = "#error=access_denied&error_code=otp_expired";
   assert.match(n.Compte.nettoyerRetourEmail(), /expiré/);
 });
+
+test("lien « mot de passe oublié » d'un autre compte : refusé si quelqu'un est connecté ; accepté sinon, ou pour le même compte", async () => {
+  const lien = "#access_token=jeton-mail&refresh_token=r&expires_in=3600&type=recovery";
+  for (const [id, attendu] of [["autre", "jeton-1"], ["u1", "jeton-mail"]]) {
+    const n = navigateur([jetonRep(), { statut: 200, corps: { id, email: "x@y.fr" } }]);
+    await n.Compte.connecter("a@b.fr", "x", "c");
+    n.ctx.location.hash = lien;
+    assert.equal(!!(await n.Compte.lireRetourEmail()).autreCompte, id === "autre");
+    assert.equal(n.Compte.session().access_token, attendu);
+  }
+  const libre = navigateur([{ statut: 200, corps: { id: "autre", email: "x@y.fr" } }]);
+  libre.ctx.location.hash = lien;
+  assert.equal((await libre.Compte.lireRetourEmail()).autreCompte, undefined);
+  assert.equal(libre.Compte.session().access_token, "jeton-mail");
+});

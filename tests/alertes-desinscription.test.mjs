@@ -145,7 +145,7 @@ test("désinscription : sans adresse du site (ORIGINES vide) → texte brut, jam
 });
 
 test("page du site alertes-desactivees.html : trois messages, lien vers Mon compte, jamais indexée, aucun stockage", () => {
-  const html = readFileSync(new URL("../alertes-desactivees.html", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../alertes-desactivees.html", import.meta.url), "utf8").replace(/\?v=[0-9a-f]+(?=")/g, "");
   const texte = html.replace(/\s+/g, " ");
   assert.match(html, /<meta name="robots" content="noindex">/);
   assert.ok(texte.includes("Alertes par e-mail désactivées."));

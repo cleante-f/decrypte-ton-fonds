@@ -149,7 +149,7 @@ const Compte = (() => {
 
   // Après un clic dans un e-mail (confirmation d'inscription, mot de passe oublié) : jetons ou erreur dans l'adresse (#…).
   // N'importe qui peut fabriquer un tel lien avec les jetons de SON compte, pour que la victime s'en serve sans le savoir : seuls les
-  // deux types d'e-mails qui mènent à connexion.html sont acceptés, et une confirmation ne remplace jamais un autre compte déjà connecté.
+  // deux types d'e-mails qui mènent à connexion.html sont acceptés, et un lien ne remplace jamais un autre compte déjà connecté.
   async function lireRetourEmail() {
     const p = new URLSearchParams((location.hash || "").replace(/^#/, ""));
     const nettoyerAdresse = () => history.replaceState(null, "", location.pathname + location.search);
@@ -166,7 +166,10 @@ const Compte = (() => {
     let u = null;
     try { u = await requete("/auth/v1/user", { jeton: s.access_token }); } catch (e) { /* e-mail lu plus tard */ }
     const avant = session();
-    if (type === "signup" && avant && avant.user && avant.user.id && (!u || u.id !== avant.user.id)) return { type, autreCompte: true };
+    if (avant && avant.user && avant.user.id) {
+      if (!u) return { type, erreur: PANNE };
+      if (u.id !== avant.user.id) return { type, autreCompte: true };
+    }
     ecrireSession(u ? { ...s, user: { id: u.id, email: u.email } } : s);
     majNavigation();
     return { type };

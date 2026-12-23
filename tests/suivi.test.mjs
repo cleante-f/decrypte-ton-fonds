@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import vm from "node:vm";
 import { readFileSync } from "node:fs";
 
-const lire = f => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+const lire = f => readFileSync(new URL(`../${f}`, import.meta.url), "utf8").replace(/\?v=[0-9a-f]+(?=")/g, "");   // version des scripts : versions.test.mjs
 const { modeSite } = (() => { const c = vm.createContext({}); vm.runInContext(lire("js/mode-site.js"), c); return c; })();
 const LIMITE = "Tu suis déjà 30 fonds : retires-en un pour en ajouter.";
 
