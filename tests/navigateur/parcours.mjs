@@ -1,8 +1,9 @@
 /*
- * Les 5 parcours essentiels, dans un vrai navigateur (Chromium piloté par Playwright) : accueil, recherche, fiche, simulateur, connexion.
+ * Les parcours essentiels, dans un vrai navigateur (Chromium piloté par Playwright) : accueil, recherche, fiche, simulateur
+ * (et simulation enregistrée), connexion.
  * Aucun appel réel : le site est servi en local, et l'AMF (GECO), Supabase et Turnstile sont simulés ; tout autre service est coupé.
  *
- *   node tests/navigateur/parcours.mjs                        les 5 parcours (code 1 si l'un échoue)
+ *   node tests/navigateur/parcours.mjs                        tous les parcours (code 1 si l'un échoue)
  *   node tests/navigateur/parcours.mjs --instantane <dossier> en plus, garde le contenu affiché (comparaison avant / après)
  *
  * Playwright n'est pas une dépendance du site : on prend celui de l'ordinateur (variable PLAYWRIGHT_DEPUIS = dossier qui contient
@@ -87,7 +88,7 @@ export async function ouvrir(nav, origine, { repondre = fausseReponse, viewport 
   await ctx.route(u => u.origin !== origine, r => {
     const u = new URL(r.request().url());
     page.appels.push(u);
-    const rep = repondre(u, r.request().method());
+    const rep = page.simulation && u.pathname === "/rest/v1/simulations" ? { ...repondre(u, "GET"), body: JSON.stringify(page.simulation) } : repondre(u, r.request().method());
     return rep ? r.fulfill(rep) : r.abort();
   });
   return page;
@@ -153,6 +154,18 @@ export const PARCOURS = {
     assert.doesNotMatch(t, /undefined|NaN|\[object/);
     garder("simulateur", t);
   },
+  // Simulation enregistrée : les réglages reviennent, et un réglage piégé n'exécute rien
+  async "simulation enregistrée"({ page, comptes }) {
+    const plan = { capital: "2500", versement: "0", annees: "5", primeActions: "4<img src=x onerror=window.__piege=1>" };
+    page.simulation = [{ id: "1", nom: "Essai", fonds: "FR0010135103", etat: { plan, mode: "projection" } }];
+    await page.goto(comptes + "/connexion.html");
+    await page.evaluate(() => localStorage.setItem("compte-session-v1", JSON.stringify({ access_token: "a", refresh_token: "r", expires_at: Date.now() / 1000 + 3600, user: { id: "1" } })));
+    await page.goto(comptes + "/simulateur.html?sim=1#FR0010135103");
+    await attendre(page, "#resultats-simu", "€");
+    assert.equal(await page.locator('#plan-compact [data-champ="capital"]').inputValue(), "2500");
+    await page.evaluate(() => document.querySelectorAll("details").forEach(d => { d.open = true; }));
+    assert.equal(await page.evaluate(() => window.__piege || document.querySelectorAll("#resultats-simu img").length), 0, "code piégé exécuté ou inséré");
+  },
   async connexion({ page, comptes }) {
     await page.goto(comptes + "/connexion.html?vue=connexion");
     await page.fill("#form-connexion [name=email]", "test@example.com");
@@ -181,7 +194,7 @@ export async function lancerParcours({ entetes, dossier = "" } = {}) {
   const garder = (nom, contenu) => { if (dossier) writeFileSync(join(dossier, nom + ".txt"), contenu.replace(/\s+/g, " ").replaceAll(String(serveur.port), "PORT")); };
   garder.actif = !!dossier;
   const resultats = await Promise.all(Object.entries(PARCOURS).map(async ([nom, f]) => {
-    const page = await ouvrir(nav, nom === "connexion" ? comptes : gratuit);
+    const page = await ouvrir(nav, ["connexion", "simulation enregistrée"].includes(nom) ? comptes : gratuit);
     try {
       await f({ page, gratuit, comptes, garder });
       assert.deepEqual(page.erreurs, [], "erreurs JavaScript");

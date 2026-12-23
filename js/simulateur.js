@@ -1771,7 +1771,7 @@ async function ouvrirSimulationEnregistree(id) {
   const etat = sim.etat || {};
   S.simulation = { id: sim.id, fonds: sim.fonds };
   S.restauration = etat;
-  S.plan = { ...PLAN_DEFAUT, ...(etat.plan || {}), debut: MOIS_COURANT };
+  S.plan = { ...planEnregistre(etat.plan, PLAN_DEFAUT, PROFILS_RISQUE), debut: MOIS_COURANT };
   S.mode = MODES.some(m => m.cle === etat.mode) ? etat.mode : "projection";
   S.lance = true;
   S.etape = 4;
