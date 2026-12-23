@@ -1,0 +1,7 @@
+# En-têtes de sécurité des fichiers servis sans la fonction. Mêmes valeurs que serveur/entetes.js (tests/entetes.test.mjs).
+/*
+  Content-Security-Policy: object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://njykqalgjwhcuosrpaje.supabase.co https://geco.amf-france.org https://data-api.ecb.europa.eu https://cloudflareinsights.com; worker-src 'self'; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

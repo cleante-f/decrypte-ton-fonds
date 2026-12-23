@@ -16,6 +16,7 @@ import { homedir } from "node:os";
 import { dirname, extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
+import { ENTETES, POLITIQUE_COMPLETE } from "../../serveur/entetes.js";
 
 export const RACINE = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml",
@@ -29,8 +30,11 @@ export function chargerPlaywright() {
   }
 }
 
-// Petit serveur, sur cet ordinateur seulement. entetes(chemin) : en-têtes ajoutés (pour essayer _headers)
-export async function servir(entetes = () => ({})) {
+// Petit serveur, sur cet ordinateur seulement. La politique de sécurité complète y est APPLIQUÉE (en ligne, elle est d'abord en
+// observation) : un script ou un service oublié fait échouer le parcours.
+const STRICT = { ...ENTETES, "Content-Security-Policy": POLITIQUE_COMPLETE };
+delete STRICT["Content-Security-Policy-Report-Only"];
+export async function servir(entetes = () => STRICT) {
   const s = http.createServer((q, r) => {
     let chemin = decodeURIComponent(new URL(q.url, "http://x").pathname);
     if (chemin.endsWith("/")) chemin += "index.html";
@@ -94,9 +98,17 @@ export async function ouvrir(nav, origine, { repondre = fausseReponse, viewport 
   return page;
 }
 
+// Attend qu'une fonction, lancée dans la page, réponde vrai (waitForFunction de Playwright a besoin d'« eval », interdit par la politique)
+async function jusqua(page, f, arg, delai = 25000) {
+  for (const fin = Date.now() + delai; ;) {
+    if (await page.evaluate(f, arg).catch(() => false)) return;
+    if (Date.now() > fin) throw new Error(`délai dépassé : ${String(f).slice(0, 160)}`);
+    await new Promise(ok => setTimeout(ok, 50));
+  }
+}
 const texte = (page, sel) => page.locator(sel).innerText();
-const attendre = (page, sel, motif) => page.waitForFunction(([s, m]) => new RegExp(m).test(document.querySelector(s)?.innerText || ""), [sel, motif], { timeout: 20000 });
-const ficheFinie = page => page.waitForFunction(() => { const r = document.getElementById("resultat"); return r.querySelector("h2") && !/Chargement|Analyse en cours|Lecture de|Recherche d'un fonds|Analyse des rendements/.test(r.innerText); }, null, { timeout: 25000 });
+const attendre = (page, sel, motif) => jusqua(page, ([s, m]) => new RegExp(m).test(document.querySelector(s)?.innerText || ""), [sel, motif]);
+const ficheFinie = page => jusqua(page, () => { const r = document.getElementById("resultat"); return r.querySelector("h2") && !/Chargement|Analyse en cours|Lecture de|Recherche d'un fonds|Analyse des rendements/.test(r.innerText); }, null);
 
 // ---------- Parcours ----------
 export const PARCOURS = {
@@ -147,7 +159,7 @@ export const PARCOURS = {
   },
   async simulateur({ page, gratuit, garder }) {
     await page.goto(gratuit + "/simulateur.html#FR0010135103");
-    await page.waitForFunction(() => /Lancer|Suivant/.test(document.getElementById("assistant").innerText) && !/Préparation/.test(document.getElementById("fonds-simu").innerText), null, { timeout: 25000 });
+    await jusqua(page, () => /Lancer|Suivant/.test(document.getElementById("assistant").innerText) && !/Préparation/.test(document.getElementById("fonds-simu").innerText), null);
     for (let i = 0; i < 4; i++) await page.locator("#form-etape button[type=submit]").click();
     await attendre(page, "#resultats-simu", "€");
     const t = await texte(page, "#resultats-simu");
@@ -174,7 +186,7 @@ export const PARCOURS = {
     await page.locator("#form-connexion button[type=submit]").click();
     await page.waitForURL(/compte\.html/);
     assert.equal(await texte(page, "#lien-compte"), "Mon compte");
-    await page.waitForFunction(() => document.querySelector("#form-email [name=email]").value === "test@example.com", null, { timeout: 20000 });
+    await jusqua(page, () => document.querySelector("#form-email [name=email]").value === "test@example.com", null);
   }
 };
 
