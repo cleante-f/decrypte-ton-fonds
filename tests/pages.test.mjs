@@ -106,6 +106,14 @@ test("js/langue.js demandé dès le début de la page : sans cela, elle reste bl
   }
 });
 
+test("scripts du bas de page différés (defer) : ils ne retardent pas l'affichage ; aucun script écrit dans la page", () => {
+  for (const nom of PAGES) {
+    const balises = lirePage(nom).match(/<script\b[^>]*>/g);
+    assert.equal(balises[0], '<script src="js/mode-site.js">', nom);
+    for (const b of balises.slice(1)) assert.match(b, /^<script src="[^"]+" defer>$/, `${nom} : ${b}`);
+  }
+});
+
 test("éléments réservés au mode comptes", () => {
   const index = lirePage("index");
   // « Se connecter » / « Mon compte » : sur chaque page (le test « en-tête identique » réécrit ce lien avant de comparer)
@@ -151,7 +159,7 @@ test("_routes.json : js/mode-site.js exclu des Functions", () => {
 // ---- Annuaire par zone (fonds américains de la SEC) : scripts des trois outils et fichiers publics ----
 test("décrypte, performances, simulateur : correspondance des fonds américains après l'annuaire, js/zones.js après js/geco.js", () => {
   for (const nom of ["decrypte", "performances", "simulateur"]) {
-    const scripts = [...lirePage(nom).matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]);
+    const scripts = [...lirePage(nom).matchAll(/<script src="([^"]+)" defer><\/script>/g)].map(m => m[1]);
     const place = src => { const i = scripts.indexOf(src); assert.ok(i >= 0, `${nom} : ${src} absent`); return i; };
     assert.equal(place("data/etats-unis-isin.js"), place("data/annuaire-pages.js") + 1, `${nom} : data/etats-unis-isin.js juste après data/annuaire-pages.js`);
     assert.equal(place("js/zones.js"), place("js/geco.js") + 1, `${nom} : js/zones.js juste après js/geco.js`);
@@ -168,7 +176,7 @@ test("_routes.json : annuaire et correspondance des fonds américains, js/zones.
 
 // ---- Alternative moins chère : données et script de la section 6 ----
 test("décrypte : data/alternatives.js après data/resume.js, js/alternatives.js juste après js/style.js ; fichiers exclus des Functions", () => {
-  const scripts = [...lirePage("decrypte").matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]);
+  const scripts = [...lirePage("decrypte").matchAll(/<script src="([^"]+)" defer><\/script>/g)].map(m => m[1]);
   const place = src => { const i = scripts.indexOf(src); assert.ok(i >= 0, `${src} absent`); return i; };
   assert.ok(place("data/alternatives.js") > place("data/resume.js"));
   assert.equal(place("js/alternatives.js"), place("js/style.js") + 1);
@@ -178,7 +186,7 @@ test("décrypte : data/alternatives.js après data/resume.js, js/alternatives.js
 
 // ---- Radiographie « Mon contrat » : scripts du simulateur ----
 test("simulateur : data/alternatives.js, js/alternatives.js (après style.js, avant fiche-auto.js), js/radiographie.js juste après ; _routes.json", () => {
-  const scripts = [...lirePage("simulateur").matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]);
+  const scripts = [...lirePage("simulateur").matchAll(/<script src="([^"]+)" defer><\/script>/g)].map(m => m[1]);
   const place = src => { const i = scripts.indexOf(src); assert.ok(i >= 0, `${src} absent`); return i; };
   assert.ok(place("data/alternatives.js") < place("js/alternatives.js"));
   assert.ok(place("js/alternatives.js") > place("js/style.js"));
@@ -193,7 +201,7 @@ test("simulateur : data/alternatives.js, js/alternatives.js (après style.js, av
 // ---- Pages fixes des fonds (fonds/…) : adresses dans les trois outils, balise de Google sur l'accueil ----
 test("décrypte, performances, simulateur : js/adresses.js juste après js/etats-unis.js (donc après js/geco.js) et avant js/affichage.js ; _routes.json", () => {
   for (const nom of ["decrypte", "performances", "simulateur"]) {
-    const scripts = [...lirePage(nom).matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]);
+    const scripts = [...lirePage(nom).matchAll(/<script src="([^"]+)"(?: defer)?><\/script>/g)].map(m => m[1]);
     const place = src => { const i = scripts.indexOf(src); assert.ok(i >= 0, `${nom} : ${src} absent`); return i; };
     assert.equal(place("js/adresses.js"), place("js/etats-unis.js") + 1, `${nom} : js/adresses.js juste après js/etats-unis.js`);
     assert.ok(place("js/adresses.js") > place("js/geco.js"), `${nom} : js/adresses.js après js/geco.js (lireEntree, lignesParIsin)`);

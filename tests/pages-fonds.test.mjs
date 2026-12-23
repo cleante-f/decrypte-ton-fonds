@@ -133,7 +133,7 @@ test("page d'un ETF étranger : identité et frais de la liste des alternatives"
   assert.ok(!/undefined|null|NaN/.test(html));
 });
 
-test("page d'un fonds : mêmes scripts que decrypte.html, en ../, et réglage du fonds de la page juste avant app.js", () => {
+test("page d'un fonds : mêmes scripts que decrypte.html, en ../, et fonds de la page dans <html>", () => {
   const html = pageFonds(lireEntree(SP500), RESUMES.fonds.FR0011871128);
   const scripts = h => [...h.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
   assert.deepEqual(scripts(html), scripts(lire("decrypte.html")).map(s => "../" + s));
@@ -142,7 +142,8 @@ test("page d'un fonds : mêmes scripts que decrypte.html, en ../, et réglage du
   assert.ok(html.includes('href="../index.html" class="logo"'));
   assert.ok(html.includes('data-page="../performances.html"'));
   assert.ok(html.includes('href="../mentions-legales.html"'));
-  assert.ok(html.includes('<script>var FICHE_FIXE = "FR0011871128";</script>\n  <script src="../js/app.js"></script>'));
+  assert.ok(html.includes('<html lang="fr" data-fiche-fixe="FR0011871128">'));
+  assert.ok(!/<script(?![^>]*\bsrc=)/.test(html), "pas de script écrit dans la page (politique de sécurité)");
   assert.ok(!/(src|href)="(js|css|data|fonts)\//.test(html));
   assert.ok(html.includes("Éligible au PEA (d&#39;après le nom)"));
   assert.ok(html.includes('href="../classements/etf-pea.html"') && html.includes('href="../classements/indice-s-p-500.html"'));

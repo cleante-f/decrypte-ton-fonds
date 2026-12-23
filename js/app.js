@@ -1,7 +1,7 @@
 /*
  * Chef d'orchestre : recherche, navigation (#ISIN dans l'adresse), réglages et infobulles.
  *
- * Page fixe d'un fonds (fonds/…, scripts/construire_pages.mjs) : la page définit FICHE_FIXE (ISIN du fonds) juste avant ce script.
+ * Page fixe d'un fonds (fonds/…, scripts/construire_pages.mjs) : js/mode-site.js définit FICHE_FIXE (ISIN du fonds).
  * Sans « # » dans l'adresse, elle ouvre ce fonds sous son résumé ; un « # » l'emporte. Une recherche qui trouve un autre fonds
  * mène à decrypte.html#… (le résumé de la page ne parle que de son fonds).
  */

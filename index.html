@@ -129,21 +129,11 @@
     <p class="liens-pied"><a href="mentions-legales.html">Mentions légales</a> · <span data-seulement="comptes"><a href="cgv.html">CGV</a> · </span><a href="confidentialite.html">Confidentialité</a></p>
   </footer>
 
-  <script src="data/resume.js"></script>
-  <script src="js/config-compte.js"></script>
-  <script src="js/compte.js"></script>
-  <script src="js/nav.js"></script>
-  <script src="js/createur.js"></script>
-  <script>
-    // Chiffres réels de l'annuaire (mis à jour par scripts/construire_annuaire.py)
-    if (typeof RESUME_ANNUAIRE !== "undefined") {
-      const f = n => n.toLocaleString(typeof LOCALE_SITE === "string" ? LOCALE_SITE : "fr-FR");
-      document.getElementById("nb-total").textContent = f(RESUME_ANNUAIRE.total);
-      document.getElementById("nb-francais").textContent = f(RESUME_ANNUAIRE.francais);
-      document.getElementById("nb-etf").textContent = f(RESUME_ANNUAIRE.etf);
-      document.getElementById("date-maj").textContent =
-        "Liste des fonds mise à jour le " + new Date(RESUME_ANNUAIRE.date).toLocaleDateString(typeof LOCALE_SITE === "string" ? LOCALE_SITE : "fr-FR") + ".";
-    }
-  </script>
+  <script src="data/resume.js" defer></script>
+  <script src="js/config-compte.js" defer></script>
+  <script src="js/compte.js" defer></script>
+  <script src="js/nav.js" defer></script>
+  <script src="js/createur.js" defer></script>
+  <script src="js/accueil.js" defer></script>
 </body>
 </html>

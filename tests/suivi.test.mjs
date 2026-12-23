@@ -296,7 +296,7 @@ test("compte.html : sections « Mes fonds suivis » et « Alertes par e-mail » 
   const bloc = html.slice(html.indexOf('<div data-seulement="comptes">'), html.indexOf('<section class="carte" data-seulement="gratuit">'));
   assert.ok(bloc.includes("<h2>Mes fonds suivis</h2>") && bloc.includes('id="liste-suivis"'));
   assert.ok(bloc.includes("<h2>Alertes par e-mail</h2>") && bloc.includes('id="form-alertes"'));
-  const place = s => html.indexOf(`<script src="${s}"></script>`);
+  const place = s => html.indexOf(`<script src="${s}" defer></script>`);
   for (const s of ["js/geco.js", "js/zones.js", "js/adresses.js"]) {
     assert.ok(place(s) > place("js/outils.js") && place(s) < place("js/espace-compte.js"), s);
   }

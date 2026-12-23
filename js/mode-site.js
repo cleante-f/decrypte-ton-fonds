@@ -141,6 +141,11 @@
   }
 })();
 
+// Page fixe d'un fonds (fonds/…, scripts/construire_pages.mjs) : son ISIN est dans <html data-fiche-fixe="…"> ; js/app.js, js/nav.js
+// et js/fiche-auto.js lisent FICHE_FIXE.
+if (typeof document !== "undefined" && document.documentElement && document.documentElement.dataset && document.documentElement.dataset.ficheFixe)
+  globalThis.FICHE_FIXE = document.documentElement.dataset.ficheFixe;
+
 // Langue du site (bouton FR | EN) : js/langue.js, chargé ici pour être présent sur toutes les pages, y compris les fiches générées.
 // Dans un navigateur seulement (ce fichier est aussi importé par serveur/acces.js) ; document.write garde l'ordre des scripts
 // (js/langue.js doit être lu avant les scripts de la page, qui peuvent appeler t()).
