@@ -4,6 +4,7 @@ name: Supabase (base et fonctions)
 
 on:
   push:
+    branches: [main]   # jamais depuis une autre branche : la base contient les vrais comptes
     paths: ["supabase/**", ".github/workflows/supabase.yml"]
   workflow_dispatch:
 
@@ -16,6 +17,8 @@ concurrency:
 
 jobs:
   deployer:
+    # Second verrou, aussi pour un lancement à la main (« Run workflow ») depuis une autre branche
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
